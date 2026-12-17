@@ -32,7 +32,7 @@ export function GiftBoxCard({
       </button>
 
       <h1 className="card-title">
-        {wasHidden ? 'Amigo Escondido' : 'Seu presente chegou!'}
+        {wasHidden ? 'Amigo Escondido' : 'Hora da Revelação!'}
       </h1>
 
       <p className="card-subtitle">
@@ -60,7 +60,7 @@ export function GiftBoxCard({
         ) : (
           <>
             <Gift size={18} aria-hidden="true" />
-            <span>{wasHidden ? 'Mostrar novamente' : 'Abrir meu presente'}</span>
+            <span>{wasHidden ? 'Mostrar novamente' : 'Revelar amigo secreto'}</span>
           </>
         )}
       </button>

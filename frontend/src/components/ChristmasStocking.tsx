@@ -92,11 +92,31 @@ export function resolveStockingTheme(
 
   if (!token) return 'classic-red';
 
+  // Formato v2 binário: byte 0 = (0x20 | styleIndex), autenticado via AES-GCM AAD
+  const v2Theme = extractV2ThemeFromToken(token);
+  if (v2Theme) return v2Theme;
+
   let hash = 0;
   for (let i = 0; i < token.length; i++) {
     hash = (hash * 31 + token.charCodeAt(i)) >>> 0;
   }
   return ALL_THEMES[hash % ALL_THEMES.length];
+}
+
+function extractV2ThemeFromToken(token: string): StockingThemeId | null {
+  try {
+    const clean = token.trim();
+    if (clean.length < 2) return null;
+    const base64 = clean.slice(0, 4).replace(/-/g, '+').replace(/_/g, '/').padEnd(4, '=');
+    const firstByte = window.atob(base64).charCodeAt(0);
+    if ((firstByte & 0xf0) === 0x20) {
+      const index = firstByte & 0x0f;
+      return ALL_THEMES[index] ?? null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 interface ChristmasStockingProps {
