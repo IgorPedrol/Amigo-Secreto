@@ -92,7 +92,14 @@ export function resolveStockingTheme(
 
   if (!token) return 'classic-red';
 
-  // Formato v2 binário: byte 0 = (0x20 | styleIndex), autenticado via AES-GCM AAD
+  // Formato v3 Base62 alfanumérico: prefixo "30".."35" (autenticado via AES-GCM AAD)
+  const v3Match = token.trim().match(/^3([0-5])[0-9A-Za-z]+$/);
+  if (v3Match?.[1]) {
+    const index = Number(v3Match[1]);
+    if (ALL_THEMES[index]) return ALL_THEMES[index];
+  }
+
+  // Formato v2 binário legado: byte 0 = (0x20 | styleIndex)
   const v2Theme = extractV2ThemeFromToken(token);
   if (v2Theme) return v2Theme;
 

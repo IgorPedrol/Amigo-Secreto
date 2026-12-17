@@ -51,7 +51,7 @@ class NotificacaoService(
             .plus(properties.reveal.expirationDays, ChronoUnit.DAYS)
             .epochSecond
 
-        val baseUrl = properties.reveal.baseUrl.trimEnd('/')
+        val baseUrl = normalizarBaseUrl(properties.reveal.baseUrl)
         var sucessos = 0
         val falhas = mutableListOf<ResultadoEnvio.Falha>()
 
@@ -126,7 +126,21 @@ class NotificacaoService(
         }
         appendLine()
         appendLine("Toque no link abaixo para descobrir quem você tirou (olhe ao redor antes de abrir 👀):")
+        appendLine()
         append(linkRevelacao)
+    }
+
+    private fun normalizarBaseUrl(urlBruta: String): String {
+        val limpa = urlBruta.trim().trimEnd('/')
+        if (limpa.startsWith("https://", ignoreCase = true) || limpa.startsWith("http://", ignoreCase = true)) {
+            return limpa
+        }
+        val ehLocal = limpa.startsWith("localhost", ignoreCase = true) ||
+            limpa.startsWith("127.0.0.1") ||
+            limpa.startsWith("192.168.") ||
+            limpa.startsWith("10.")
+        val protocolo = if (ehLocal) "http://" else "https://"
+        return protocolo + limpa
     }
 
     private fun aguardarIntervaloAntiSpam() {

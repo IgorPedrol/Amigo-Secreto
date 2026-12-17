@@ -12,7 +12,6 @@ import java.security.SecureRandom
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
-import java.util.Base64
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -37,7 +36,7 @@ class CriptografiaServiceTest {
     }
 
     @Test
-    fun `deve criptografar e descriptografar payload binario compacto preservando estilo da meia`() {
+    fun `deve criptografar e descriptografar payload Base62 alfanumerico preservando estilo da meia`() {
         val service = criarService()
         val expira = Instant.parse("2027-01-15T00:00:00Z").epochSecond
         val payload = PayloadRevelacao(
@@ -52,21 +51,17 @@ class CriptografiaServiceTest {
         val resultado = service.descriptografar(token)
 
         assertEquals(payload, resultado)
-        assertTrue(token.length < 100, "Token binário compacto deveria ter menos de 100 chars, mas teve ${token.length}")
-
-        val headerByte = Base64.getUrlDecoder().decode(token)[0].toInt() and 0xFF
-        assertEquals(0x20 or EstiloMeia.CANDY_CANE.ordinal, headerByte)
+        assertTrue(token.length < 105, "Token Base62 compacto deveria ter menos de 105 chars, mas teve ${token.length}")
+        assertTrue(token.matches(Regex("^32[0-9A-Za-z]+$")), "Token deve ser 100% alfanumérico (sem '_' ou '-'): $token")
     }
 
     @Test
-    fun `deve rejeitar adulteracao no byte de cabecalho AAD`() {
+    fun `deve rejeitar adulteracao no prefixo de estilo AAD`() {
         val service = criarService()
         val payload = PayloadRevelacao("João", "Maria", "Natal", null, agora.plusSeconds(86_400).epochSecond)
         val token = service.criptografar(payload, EstiloMeia.CLASSIC_RED)
 
-        val bytes = Base64.getUrlDecoder().decode(token)
-        bytes[0] = (0x20 or EstiloMeia.ROYAL_GOLD.ordinal).toByte()
-        val tokenAdulterado = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        val tokenAdulterado = "3${EstiloMeia.ROYAL_GOLD.ordinal}" + token.substring(2)
 
         assertThrows<TokenInvalidoException> {
             service.descriptografar(tokenAdulterado)
@@ -87,12 +82,13 @@ class CriptografiaServiceTest {
     @Test
     fun `deve rejeitar token adulterado pela autenticacao GCM`() {
         val service = criarService()
-        val payload = PayloadRevelacao("João", "Maria", "Natal", null, agora.plusSeconds(3600).epochSecond)
+        val payload = PayloadRevelacao("João", "Maria", "Natal", null, agora.plusSeconds(86_400).epochSecond)
         val token = service.criptografar(payload)
 
-        val bytes = java.util.Base64.getUrlDecoder().decode(token)
-        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 0x01).toByte()
-        val tokenAdulterado = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        val meio = token.length / 2
+        val charAtual = token[meio]
+        val charAlterado = if (charAtual == 'A') 'B' else 'A'
+        val tokenAdulterado = token.substring(0, meio) + charAlterado + token.substring(meio + 1)
 
         assertThrows<TokenInvalidoException> {
             service.descriptografar(tokenAdulterado)
