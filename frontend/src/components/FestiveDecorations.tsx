@@ -109,12 +109,12 @@ const BULB_STYLES = [
   { color: '#fff6df', glow: 'rgba(255, 246, 223, 0.85)' },
 ];
 
-// 3 arcos começando/terminando mais altos logo antes das guirlandas dos cantos (x: 135 -> 1065)
+// 3 arcos começando/terminando mais altos logo antes das guirlandas (viewBox 1440x86 — sem cortes no PC ou mobile)
 const STRING_BULBS: LightBulbPoint[] = (() => {
   const arches = [
-    { x0: 135, y0: 2, x1: 290, y1: 56, x2: 445, y2: 18 },
-    { x0: 445, y0: 18, x1: 600, y1: 60, x2: 755, y2: 18 },
-    { x0: 755, y0: 18, x1: 910, y1: 56, x2: 1065, y2: 2 },
+    { x0: 150, y0: 4, x1: 340, y1: 52, x2: 530, y2: 18 },
+    { x0: 530, y0: 18, x1: 720, y1: 56, x2: 910, y2: 18 },
+    { x0: 910, y0: 18, x1: 1100, y1: 52, x2: 1290, y2: 4 },
   ];
   const tSteps = [0.22, 0.45, 0.68, 0.88];
   const points: LightBulbPoint[] = [];
@@ -147,11 +147,11 @@ export function FestiveDecorations() {
       <div className="string-lights">
         <svg
           className="string-lights-svg"
-          viewBox="0 0 1200 76"
-          preserveAspectRatio="xMidYMin slice"
+          viewBox="0 0 1440 86"
+          preserveAspectRatio="xMidYMin meet"
         >
           <path
-            d="M135 2 Q290 56 445 18 Q600 60 755 18 Q910 56 1065 2"
+            d="M150 4 Q340 52 530 18 Q720 56 910 18 Q1100 52 1290 4"
             stroke="rgba(242, 232, 207, 0.48)"
             strokeWidth="2.4"
             strokeLinecap="round"

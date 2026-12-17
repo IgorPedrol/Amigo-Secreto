@@ -1,5 +1,6 @@
 import { AlertCircle, Clock, RefreshCw, ShieldAlert } from 'lucide-react';
 import type { RevealError } from '../types/reveal';
+import { CardSnowCap } from './CardSnowCap';
 
 interface ErrorCardProps {
   error: RevealError;
@@ -16,6 +17,7 @@ export function ErrorCard({ error, onRetry }: ErrorCardProps) {
 
   return (
     <section className="card card-enter" role="alert">
+      <CardSnowCap />
       <div className="error-icon-wrap" aria-hidden="true">
         <Icon size={28} />
       </div>

@@ -1,5 +1,6 @@
 import { EyeOff, Gift, Sparkles, Tag } from 'lucide-react';
 import type { RevelacaoResponse } from '../types/reveal';
+import { CardSnowCap } from './CardSnowCap';
 
 interface RevealedCardProps {
   data: RevelacaoResponse;
@@ -9,6 +10,7 @@ interface RevealedCardProps {
 export function RevealedCard({ data, onHide }: RevealedCardProps) {
   return (
     <section className="card card-revealed card-enter" aria-live="polite">
+      <CardSnowCap />
       <div className="sparkles-burst" aria-hidden="true">
         {Array.from({ length: 12 }, (_, index) => (
           <span key={index} className={`burst-particle burst-${index}`} />

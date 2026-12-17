@@ -1,4 +1,5 @@
 import { Eye, Gift, Loader2 } from 'lucide-react';
+import { CardSnowCap } from './CardSnowCap';
 import { ChristmasStocking, type StockingThemeId } from './ChristmasStocking';
 
 interface GiftBoxCardProps {
@@ -16,6 +17,7 @@ export function GiftBoxCard({
 }: GiftBoxCardProps) {
   return (
     <section className="card card-enter" aria-live="polite">
+      <CardSnowCap />
       <div className="badge">
         <span>Amigo Secreto de Natal</span>
       </div>
