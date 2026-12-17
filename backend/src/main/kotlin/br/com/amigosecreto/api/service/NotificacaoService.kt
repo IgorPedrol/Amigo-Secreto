@@ -70,10 +70,10 @@ class NotificacaoService(
                 expiraEmEpochSeconds = expiraEm
             )
 
-            val token = criptografiaService.criptografar(payload)
             val estilos = EstiloMeia.entries
             val estiloMeia = estilos[secureRandom.nextInt(estilos.size)]
-            val linkRevelacao = "$baseUrl/$token?m=${estiloMeia.codigo}"
+            val token = criptografiaService.criptografar(payload, estiloMeia)
+            val linkRevelacao = "$baseUrl/$token"
             val mensagem = montarMensagem(
                 nomeParticipante = par.doador.nome,
                 nomeEvento = nomeEvento.trim(),

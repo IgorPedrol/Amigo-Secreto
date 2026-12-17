@@ -103,8 +103,8 @@ class NotificacaoServiceTest {
         assertEquals("Bruno", falha.nomeParticipante)
         assertEquals("****0002", falha.telefoneMascarado)
 
-        val tokenFallback = falha.linkFallback.substringAfterLast("/").substringBefore("?")
-        assertTrue(falha.linkFallback.contains("?m="))
+        val tokenFallback = falha.linkFallback.substringAfterLast("/")
+        assertFalse(falha.linkFallback.contains("?m="))
         val payloadRevelado = criptografiaService.descriptografar(tokenFallback)
         assertEquals("Bruno", payloadRevelado.participante)
         assertTrue(payloadRevelado.amigoSecreto in setOf("Ana", "Carla"))
