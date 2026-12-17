@@ -1,0 +1,30 @@
+# Build e caches Gradle / Android
+.gradle/
+.kotlin/
+.cxx/
+build/
+**/build/
+captures/
+app/release/
+app/debug/
+
+# Binários Android compilados
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# Configs locais e segredos de assinatura
+local.properties
+keystore.properties
+*.jks
+*.keystore
+google-services.json
+
+# IDE e SO
+.idea/
+*.iml
+*.iws
+*.ipr
+.DS_Store
+Thumbs.db

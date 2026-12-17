@@ -16,7 +16,7 @@ export function RevealedCard({ data, onHide }: RevealedCardProps) {
       </div>
 
       <div className="badge badge-gold">
-        <Sparkles size={14} />
+        <Sparkles size={14} aria-hidden="true" />
         <span>{data.nomeEvento}</span>
       </div>
 
@@ -24,13 +24,13 @@ export function RevealedCard({ data, onHide }: RevealedCardProps) {
       <p className="reveal-label">Seu amigo secreto é:</p>
 
       <div className="secret-name-frame">
-        <Gift size={22} className="secret-name-icon" />
+        <Gift size={22} className="secret-name-icon" aria-hidden="true" />
         <h1 className="secret-name">{data.amigoSecreto}</h1>
       </div>
 
       {data.valorSugerido && (
         <div className="budget-pill">
-          <Tag size={15} />
+          <Tag size={15} aria-hidden="true" />
           <span>Valor sugerido: <strong>{data.valorSugerido}</strong></span>
         </div>
       )}
@@ -40,7 +40,7 @@ export function RevealedCard({ data, onHide }: RevealedCardProps) {
       </p>
 
       <button type="button" className="btn-secondary" onClick={onHide}>
-        <EyeOff size={17} />
+        <EyeOff size={17} aria-hidden="true" />
         <span>Esconder resultado</span>
       </button>
     </section>
