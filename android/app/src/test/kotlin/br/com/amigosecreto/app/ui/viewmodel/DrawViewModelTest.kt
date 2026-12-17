@@ -1,0 +1,151 @@
+package br.com.amigosecreto.app.ui.viewmodel
+
+import br.com.amigosecreto.app.domain.model.ContactItem
+import br.com.amigosecreto.app.domain.model.DrawSummary
+import br.com.amigosecreto.app.domain.model.Participant
+import br.com.amigosecreto.app.domain.repository.ContactsRepository
+import br.com.amigosecreto.app.domain.repository.DrawRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DrawViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `deve exigir pelo menos 3 participantes para habilitar o sorteio`() = runTest {
+        val viewModel = criarViewModel()
+
+        assertFalse(viewModel.uiState.value.canDispatch)
+
+        assertTrue(viewModel.addManualParticipant("Ana", "(11) 99999-0001"))
+        assertTrue(viewModel.addManualParticipant("Bruno", "(11) 99999-0002"))
+        assertFalse(viewModel.uiState.value.canDispatch)
+
+        assertTrue(viewModel.addManualParticipant("Carla", "(11) 99999-0003"))
+        assertTrue(viewModel.uiState.value.canDispatch)
+    }
+
+    @Test
+    fun `deve impedir adicao de telefone duplicado`() = runTest {
+        val viewModel = criarViewModel()
+
+        assertTrue(viewModel.addManualParticipant("Ana", "(11) 99999-0001"))
+        assertFalse(viewModel.addManualParticipant("Outra Ana", "5511999990001"))
+        assertEquals(1, viewModel.uiState.value.selectedParticipants.size)
+        assertNotNull(viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `deve sanitizar entrada numerica do valor sugerido mantendo ate 2 casas decimais`() = runTest {
+        val viewModel = criarViewModel()
+
+        viewModel.onSuggestedBudgetChange("R$ 80.509abc")
+        assertEquals("80,50", viewModel.uiState.value.suggestedBudget)
+
+        viewModel.onSuggestedBudgetChange("100")
+        assertEquals("100", viewModel.uiState.value.suggestedBudget)
+    }
+
+    @Test
+    fun `deve limpar participantes da memoria apos envio com sucesso`() = runTest {
+        val viewModel = criarViewModel(
+            drawResult = Result.success(
+                DrawSummary(
+                    totalParticipants = 3,
+                    sentSuccessfully = 3,
+                    totalFailures = 0,
+                    failures = emptyList()
+                )
+            )
+        )
+
+        viewModel.addManualParticipant("Ana", "11999990001")
+        viewModel.addManualParticipant("Bruno", "11999990002")
+        viewModel.addManualParticipant("Carla", "11999990003")
+
+        viewModel.dispatchDraw()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(3, state.drawSummary?.sentSuccessfully)
+        assertTrue(state.selectedParticipants.isEmpty())
+    }
+
+    @Test
+    fun `deve atualizar nome automaticamente pelo perfil do WhatsApp e permitir edicao manual`() = runTest {
+        val contato = ContactItem("1", "Amor ❤️", "(11) 99999-0001", "11999990001")
+        val viewModel = criarViewModel(
+            contacts = listOf(contato),
+            whatsAppNames = mapOf("(11) 99999-0001" to "Maria Silva")
+        )
+
+        viewModel.toggleContact(contato)
+        advanceUntilIdle()
+
+        val participante = viewModel.uiState.value.selectedParticipants.single()
+        assertEquals("Maria Silva", participante.name)
+
+        assertTrue(viewModel.renameParticipant(participante, "Maria"))
+        assertEquals("Maria", viewModel.uiState.value.selectedParticipants.single().name)
+    }
+
+    @Test
+    fun `deve identificar o DDD mais comum da agenda corretamente`() {
+        val state = DrawUiState(
+            contacts = listOf(
+                ContactItem("1", "Ana", "(19) 99999-0001", "19999990001"),
+                ContactItem("2", "Bruno", "+55 19 98888-0002", "5519988880002"),
+                ContactItem("3", "Carla", "(11) 97777-0003", "11977770003"),
+                ContactItem("4", "Sem DDD", "96666-0004", "966660004")
+            )
+        )
+
+        assertEquals("19", state.mostCommonDdd)
+    }
+
+    private fun criarViewModel(
+        contacts: List<ContactItem> = emptyList(),
+        drawResult: Result<DrawSummary> = Result.success(DrawSummary(0, 0, 0, emptyList())),
+        whatsAppNames: Map<String, String> = emptyMap()
+    ): DrawViewModel {
+        val fakeContacts = object : ContactsRepository {
+            override suspend fun loadPhoneContacts(): List<ContactItem> = contacts
+        }
+        val fakeDraw = object : DrawRepository {
+            override suspend fun dispatchDraw(
+                apiBaseUrl: String,
+                eventName: String,
+                suggestedBudget: String?,
+                participants: List<Participant>
+            ): Result<DrawSummary> = drawResult
+
+            override suspend fun fetchWhatsAppProfileName(apiBaseUrl: String, phone: String): String? =
+                whatsAppNames[phone]
+        }
+        return DrawViewModel(fakeContacts, fakeDraw)
+    }
+}

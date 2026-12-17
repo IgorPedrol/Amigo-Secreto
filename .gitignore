@@ -53,10 +53,18 @@ frontend/.vercel/
 *.tsbuildinfo
 
 android/build/
+android/**/build/
 android/.gradle/
 android/.kotlin/
+android/.cxx/
+android/captures/
 android/local.properties
 android/app/release/
+android/app/debug/
+*.apk
+*.ap_
+*.aab
+*.dex
 
 # ============================================================
 # IDEs e Sistema Operacional

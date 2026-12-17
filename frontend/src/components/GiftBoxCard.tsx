@@ -42,7 +42,7 @@ export function GiftBoxCard({
       </p>
 
       <div className="privacy-notice">
-        <Eye size={16} />
+        <Eye size={16} aria-hidden="true" />
         <span>Olhe ao redor antes de abrir para evitar spoilers!</span>
       </div>
 
@@ -54,12 +54,12 @@ export function GiftBoxCard({
       >
         {loading ? (
           <>
-            <Loader2 size={18} className="spin" />
+            <Loader2 size={18} className="spin" aria-hidden="true" />
             <span>Vasculhando a meia...</span>
           </>
         ) : (
           <>
-            <Gift size={18} />
+            <Gift size={18} aria-hidden="true" />
             <span>{wasHidden ? 'Mostrar novamente' : 'Abrir meu presente'}</span>
           </>
         )}

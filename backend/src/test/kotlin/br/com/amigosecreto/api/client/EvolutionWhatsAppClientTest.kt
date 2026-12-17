@@ -4,6 +4,8 @@ import br.com.amigosecreto.api.config.AmigoSecretoProperties
 import br.com.amigosecreto.api.exception.EnvioWhatsAppException
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.client.MockRestServiceServer
@@ -66,6 +68,34 @@ class EvolutionWhatsAppClientTest {
             client.enviarMensagem("5511999990001", "Olá, Ana!")
         }
 
+        mockServer.verify()
+    }
+
+    @Test
+    fun `deve retornar nome do perfil do WhatsApp quando valido`() {
+        val (client, mockServer) = criarClientComMock()
+
+        mockServer.expect(requestTo("http://localhost:8081/chat/fetchProfile/amigo-secreto"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(header("apikey", "chave-teste-evolution"))
+            .andExpect(content().json("""{"number":"5511999990001"}"""))
+            .andRespond(withSuccess("""{"wuid":"5511999990001@s.whatsapp.net","name":"Maria Silva"}""", MediaType.APPLICATION_JSON))
+
+        val nome = client.buscarNomePerfil("5511999990001")
+
+        assertEquals("Maria Silva", nome)
+        mockServer.verify()
+    }
+
+    @Test
+    fun `deve retornar null quando perfil contem apenas simbolos ou falha na consulta`() {
+        val (client, mockServer) = criarClientComMock()
+
+        mockServer.expect(requestTo("http://localhost:8081/chat/fetchProfile/amigo-secreto"))
+            .andExpect(method(HttpMethod.POST))
+            .andRespond(withSuccess("""{"name":"🔥"}""", MediaType.APPLICATION_JSON))
+
+        assertNull(client.buscarNomePerfil("5511999990001"))
         mockServer.verify()
     }
 }

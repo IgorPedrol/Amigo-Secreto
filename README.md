@@ -8,6 +8,7 @@ Sistema de sorteio de Amigo Secreto **100% stateless** (sem banco de dados), sem
 AmigoSecreto/
 ├── backend/              # API REST em Kotlin + Spring Boot 4 (Java 21, Arquitetura em Camadas)
 ├── frontend/             # Página natalina de revelação em React + TypeScript (Vite)
+├── android/              # App nativo Android em Kotlin + Jetpack Compose (MVVM + Clean Architecture)
 ├── docker-compose.yml    # Evolution API v2 local (WhatsApp)
 ├── render.yaml           # Blueprint de deploy do back-end no Render
 └── .env.example          # Modelo de variáveis de ambiente

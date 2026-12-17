@@ -7,38 +7,38 @@ function CornerWreath({ side }: { side: 'left' | 'right' }) {
       aria-hidden="true"
     >
       {/* Pine needles outer ring */}
-      <circle cx="90" cy="90" r="62" stroke="#1b5e3c" strokeWidth="26" strokeDasharray="14 6" />
-      <circle cx="90" cy="90" r="56" stroke="#24754b" strokeWidth="18" strokeDasharray="10 8" />
-      <circle cx="90" cy="90" r="48" stroke="#13472d" strokeWidth="10" />
+      <circle cx="90" cy="90" r="62" stroke="#386641" strokeWidth="26" strokeDasharray="14 6" />
+      <circle cx="90" cy="90" r="56" stroke="#6a994e" strokeWidth="18" strokeDasharray="10 8" />
+      <circle cx="90" cy="90" r="48" stroke="#284c30" strokeWidth="10" />
 
-      {/* Golden garland ribbon */}
+      {/* Sage & cream garland ribbon */}
       <circle
         cx="90"
         cy="90"
         r="58"
-        stroke="#e6c17a"
+        stroke="#a7c957"
         strokeWidth="3"
         strokeDasharray="18 22"
         strokeLinecap="round"
       />
 
       {/* Holly berries */}
-      <circle cx="48" cy="52" r="5" fill="#d93848" />
-      <circle cx="56" cy="46" r="4.5" fill="#ef4757" />
-      <circle cx="132" cy="52" r="5" fill="#d93848" />
-      <circle cx="124" cy="46" r="4.5" fill="#ef4757" />
-      <circle cx="42" cy="116" r="5" fill="#d93848" />
-      <circle cx="138" cy="116" r="5" fill="#d93848" />
-      <circle cx="90" cy="34" r="5.5" fill="#f5db9f" />
-      <circle cx="34" cy="84" r="4.5" fill="#f5db9f" />
-      <circle cx="146" cy="84" r="4.5" fill="#f5db9f" />
+      <circle cx="48" cy="52" r="5" fill="#da2c38" />
+      <circle cx="56" cy="46" r="4.5" fill="#ea4652" />
+      <circle cx="132" cy="52" r="5" fill="#da2c38" />
+      <circle cx="124" cy="46" r="4.5" fill="#ea4652" />
+      <circle cx="42" cy="116" r="5" fill="#da2c38" />
+      <circle cx="138" cy="116" r="5" fill="#da2c38" />
+      <circle cx="90" cy="34" r="5.5" fill="#f2e8cf" />
+      <circle cx="34" cy="84" r="4.5" fill="#f2e8cf" />
+      <circle cx="146" cy="84" r="4.5" fill="#f2e8cf" />
 
       {/* Festive red bow at bottom */}
-      <path d="M90 140 L68 164 L78 168 L90 148 L102 168 L112 164 Z" fill="#b62936" />
-      <ellipse cx="74" cy="142" rx="16" ry="10" transform="rotate(-18 74 142)" fill="#d63443" />
-      <ellipse cx="106" cy="142" rx="16" ry="10" transform="rotate(18 106 142)" fill="#d63443" />
-      <circle cx="90" cy="142" r="7" fill="#9c1f2b" />
-      <circle cx="90" cy="142" r="3" fill="#f5db9f" />
+      <path d="M90 140 L68 164 L78 168 L90 148 L102 168 L112 164 Z" fill="#b8222d" />
+      <ellipse cx="74" cy="142" rx="16" ry="10" transform="rotate(-18 74 142)" fill="#da2c38" />
+      <ellipse cx="106" cy="142" rx="16" ry="10" transform="rotate(18 106 142)" fill="#da2c38" />
+      <circle cx="90" cy="142" r="7" fill="#a81d27" />
+      <circle cx="90" cy="142" r="3" fill="#f2e8cf" />
     </svg>
   );
 }
