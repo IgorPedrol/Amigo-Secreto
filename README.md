@@ -17,10 +17,10 @@ AmigoSecreto/
 
 - **Zero Persistência (Privacidade by Design):** nenhum nome, telefone ou resultado de sorteio é gravado em banco de dados, `localStorage`, cookies ou logs do servidor (telefones mascarados como `****9999`, `allowBackup="false"` no Android e limpeza da RAM após o envio).
 - **Algoritmo de Sattolo ($O(n)$):** garante matematicamente um único ciclo fechado onde nenhum participante tira a si mesmo, sem retentativas.
-- **Tokens Stateless Binários Compactos (AES-256-GCM + AAD):**
-  - Empacotamento binário v2 (em vez de JSON), reduzindo o tamanho da URL em ~45% sem precisar de banco encurtador;
-  - Cabeçalho de 1 byte autenticado via **AAD (Additional Authenticated Data)** contendo a versão e o estilo aleatório da meia de Natal;
-  - Expiração embutida e validação criptográfica contra adulteração (qualquer bit alterado invalida o convite).
+- **Tokens Stateless Binários Compactos em Base62 (AES-256-GCM + AAD):**
+  - Empacotamento binário v3 codificado em **Base62 estritamente alfanumérico (`0-9A-Za-z`)**, reduzindo o tamanho da URL em ~45% e eliminando `_` e `-` para garantir links 100% clicáveis no WhatsApp do iPhone (iOS) e Android;
+  - Prefixo de 2 caracteres autenticado via **AAD (Additional Authenticated Data)** contendo a versão e o estilo aleatório da meia de Natal;
+  - Expiração embutida e validação criptográfica contra adulteração (qualquer caractere alterado invalida o convite).
 - **Respostas de Erro Padronizadas:** **RFC 7807 (`ProblemDetail`)** sem vazamento de dados pessoais ou *stack traces*.
 - **Strategy Pattern no envio de mensagens:** desacoplamento via interface `WhatsAppClient` (`ConsoleWhatsAppClient` para testes locais e `EvolutionWhatsAppClient` para integração).
 - **App Android Nativo (preparado para Google Play Store):** leitura nativa da agenda via `ContactsContract`, inferência em memória do DDD mais frequente para contatos sem DDD, máscara `R$` no valor sugerido, edição rápida de nomes e tela de resumo sem spoilers com reenvio seguro para falhas parciais (`207 Multi-Status`).

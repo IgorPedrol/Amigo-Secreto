@@ -21,12 +21,12 @@ import javax.crypto.spec.SecretKeySpec
 /**
  * Criptografia autenticada (AEAD) usando AES-256-GCM para gerar tokens stateless compactos.
  *
- * Formato v2 (binário compacto):
- *   Base64URL_sem_padding( [1 byte header: 0x20 | estiloMeia] || [12 bytes IV] || [ciphertext + 16 bytes tag GCM] )
+ * Formato v3 (Base62 alfanumérico — 100% compatível com links no WhatsApp iOS e Android):
+ *   "3" + <digitoEstiloMeia 0..5> + Base62( [12 bytes IV] || [ciphertext binário + 16 bytes tag GCM] )
  *
- * O byte de cabeçalho (que inclui o estilo visual da meia) é autenticado como AAD (Additional Authenticated Data),
- * eliminando o parâmetro `?m=...` da URL e reduzindo o tamanho do link em ~45% sem perder segurança.
- * Mantém compatibilidade de leitura com tokens legados (v1 JSON).
+ * O prefixo de 2 caracteres ("30".."35") é autenticado como AAD (Additional Authenticated Data),
+ * impedindo adulteração do estilo da meia e eliminando '_' e '-' que quebravam links no WhatsApp iOS.
+ * Mantém compatibilidade de leitura com tokens legados v2 (binário Base64URL) e v1 (JSON Base64URL).
  */
 @Service
 class CriptografiaService(
@@ -46,49 +46,44 @@ class CriptografiaService(
         private const val VERSAO_V2_MASK = 0xF0
         private const val VERSAO_V2_PREFIX = 0x20
         private const val SEGUNDOS_POR_DIA = 86_400L
+        private val PADRAO_V3_BASE62 = Regex("^3[0-5][0-9A-Za-z]+$")
     }
 
     private val chaveSecreta: SecretKeySpec = inicializarChave(properties.reveal.secretKey)
-    private val encoder = Base64.getUrlEncoder().withoutPadding()
-    private val decoder = Base64.getUrlDecoder()
+    private val base64Decoder = Base64.getUrlDecoder()
 
     fun criptografar(
         payload: PayloadRevelacao,
         estiloMeia: EstiloMeia = EstiloMeia.CLASSIC_RED
     ): String {
-        val headerByte = (VERSAO_V2_PREFIX or (estiloMeia.ordinal and 0x0F)).toByte()
-        val plaintext = serializarBinarioV2(payload)
+        val prefixo = "3${estiloMeia.ordinal}"
+        val plaintext = serializarBinario(payload)
         val iv = ByteArray(TAMANHO_IV_BYTES).also(secureRandom::nextBytes)
 
         val cipher = Cipher.getInstance(TRANSFORMACAO)
         cipher.init(Cipher.ENCRYPT_MODE, chaveSecreta, GCMParameterSpec(TAMANHO_TAG_BITS, iv))
-        cipher.updateAAD(byteArrayOf(headerByte))
+        cipher.updateAAD(prefixo.toByteArray(Charsets.US_ASCII))
         val textoCifrado = cipher.doFinal(plaintext)
 
-        val combinado = ByteArray(1 + iv.size + textoCifrado.size)
-        combinado[0] = headerByte
-        System.arraycopy(iv, 0, combinado, 1, iv.size)
-        System.arraycopy(textoCifrado, 0, combinado, 1 + iv.size, textoCifrado.size)
+        val combinado = ByteArray(iv.size + textoCifrado.size)
+        System.arraycopy(iv, 0, combinado, 0, iv.size)
+        System.arraycopy(textoCifrado, 0, combinado, iv.size, textoCifrado.size)
 
-        return encoder.encodeToString(combinado)
+        return prefixo + Base62.encode(combinado)
     }
 
     fun descriptografar(token: String): PayloadRevelacao {
-        if (token.isBlank()) {
+        val limpo = token.trim()
+        if (limpo.isBlank()) {
             throw TokenInvalidoException()
         }
 
         val payload = try {
-            val combinado = decoder.decode(token.trim())
-            if (combinado.size <= TAMANHO_IV_BYTES + TAMANHO_TAG_BYTES) {
-                throw TokenInvalidoException()
-            }
-
-            val primeiroByte = combinado[0].toInt() and 0xFF
-            if ((primeiroByte and VERSAO_V2_MASK) == VERSAO_V2_PREFIX) {
-                descriptografarV2(combinado)
+            if (PADRAO_V3_BASE62.matches(limpo)) {
+                runCatching { descriptografarV3Base62(limpo) }
+                    .getOrElse { descriptografarLegadoBase64(limpo) }
             } else {
-                descriptografarLegadoJson(combinado)
+                descriptografarLegadoBase64(limpo)
             }
         } catch (ex: TokenInvalidoException) {
             throw ex
@@ -103,7 +98,39 @@ class CriptografiaService(
         return payload
     }
 
-    private fun descriptografarV2(combinado: ByteArray): PayloadRevelacao {
+    private fun descriptografarV3Base62(token: String): PayloadRevelacao {
+        val prefixo = token.substring(0, 2)
+        val combinado = Base62.decode(token.substring(2))
+        if (combinado.size <= TAMANHO_IV_BYTES + TAMANHO_TAG_BYTES) {
+            throw TokenInvalidoException()
+        }
+
+        val iv = combinado.copyOfRange(0, TAMANHO_IV_BYTES)
+        val textoCifrado = combinado.copyOfRange(TAMANHO_IV_BYTES, combinado.size)
+
+        val cipher = Cipher.getInstance(TRANSFORMACAO)
+        cipher.init(Cipher.DECRYPT_MODE, chaveSecreta, GCMParameterSpec(TAMANHO_TAG_BITS, iv))
+        cipher.updateAAD(prefixo.toByteArray(Charsets.US_ASCII))
+        val plaintext = cipher.doFinal(textoCifrado)
+
+        return desserializarBinario(plaintext)
+    }
+
+    private fun descriptografarLegadoBase64(token: String): PayloadRevelacao {
+        val combinado = base64Decoder.decode(token)
+        if (combinado.size <= TAMANHO_IV_BYTES + TAMANHO_TAG_BYTES) {
+            throw TokenInvalidoException()
+        }
+
+        val primeiroByte = combinado[0].toInt() and 0xFF
+        return if ((primeiroByte and VERSAO_V2_MASK) == VERSAO_V2_PREFIX) {
+            descriptografarV2Base64(combinado)
+        } else {
+            descriptografarV1Json(combinado)
+        }
+    }
+
+    private fun descriptografarV2Base64(combinado: ByteArray): PayloadRevelacao {
         if (combinado.size <= 1 + TAMANHO_IV_BYTES + TAMANHO_TAG_BYTES) {
             throw TokenInvalidoException()
         }
@@ -117,10 +144,10 @@ class CriptografiaService(
         cipher.updateAAD(byteArrayOf(headerByte))
         val plaintext = cipher.doFinal(textoCifrado)
 
-        return desserializarBinarioV2(plaintext)
+        return desserializarBinario(plaintext)
     }
 
-    private fun descriptografarLegadoJson(combinado: ByteArray): PayloadRevelacao {
+    private fun descriptografarV1Json(combinado: ByteArray): PayloadRevelacao {
         val iv = combinado.copyOfRange(0, TAMANHO_IV_BYTES)
         val textoCifrado = combinado.copyOfRange(TAMANHO_IV_BYTES, combinado.size)
 
@@ -131,10 +158,9 @@ class CriptografiaService(
         return objectMapper.readValue(jsonBytes, PayloadRevelacao::class.java)
     }
 
-    private fun serializarBinarioV2(payload: PayloadRevelacao): ByteArray {
+    private fun serializarBinario(payload: PayloadRevelacao): ByteArray {
         val buffer = ByteArrayOutputStream()
         DataOutputStream(buffer).use { out ->
-            // Armazena expiração como dias desde epoch em 2 bytes (suporta até o ano 2149)
             val expiraEmDias = ((payload.expiraEmEpochSeconds + SEGUNDOS_POR_DIA - 1) / SEGUNDOS_POR_DIA)
                 .coerceIn(0L, 65_535L)
                 .toInt()
@@ -147,7 +173,7 @@ class CriptografiaService(
         return buffer.toByteArray()
     }
 
-    private fun desserializarBinarioV2(bytes: ByteArray): PayloadRevelacao {
+    private fun desserializarBinario(bytes: ByteArray): PayloadRevelacao {
         DataInputStream(ByteArrayInputStream(bytes)).use { input ->
             val expiraEmDias = input.readUnsignedShort().toLong()
             val participante = readCompactUtf8(input)
