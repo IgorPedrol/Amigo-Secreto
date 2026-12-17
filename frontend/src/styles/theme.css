@@ -1,0 +1,719 @@
+:root {
+  --bg-deep: #071915;
+  --bg-pine: #0e2d26;
+  --bg-forest: #14372d;
+  --surface: rgba(15, 39, 33, 0.84);
+  --surface-border: rgba(230, 193, 122, 0.24);
+  --gold: #e6c17a;
+  --gold-bright: #f5db9f;
+  --gold-soft: rgba(230, 193, 122, 0.14);
+  --crimson: #b62936;
+  --crimson-dark: #8c1d28;
+  --ivory: #faf6ee;
+  --muted: #b7c8c2;
+  --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.5);
+  --radius-card: 28px;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background-color: var(--bg-deep);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 15%, rgba(230, 193, 122, 0.14), transparent 48%),
+    radial-gradient(circle at 15% 85%, rgba(182, 41, 54, 0.14), transparent 44%),
+    linear-gradient(165deg, var(--bg-deep) 0%, var(--bg-pine) 52%, var(--bg-forest) 100%);
+}
+
+.content-shell {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+/* Festive Background Decorations */
+.festive-decorations {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+/* Pisca-pisca no topo */
+.string-lights {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 76px;
+}
+
+.string-wire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 70px;
+}
+
+.string-bulbs {
+  position: relative;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  padding: 0 24px;
+}
+
+.light-bulb {
+  position: relative;
+  width: 11px;
+  height: 15px;
+  border-radius: 50% 50% 55% 55%;
+  animation: bulb-twinkle 2.2s ease-in-out infinite;
+}
+
+.light-bulb::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 5px;
+  border-radius: 2px;
+  background: #2d4239;
+}
+
+.bulb-gold {
+  background: #ffd97d;
+  box-shadow: 0 0 12px 3px rgba(255, 217, 125, 0.7);
+}
+
+.bulb-red {
+  background: #ff5c6c;
+  box-shadow: 0 0 12px 3px rgba(255, 92, 108, 0.7);
+}
+
+.bulb-green {
+  background: #4ce098;
+  box-shadow: 0 0 12px 3px rgba(76, 224, 152, 0.65);
+}
+
+.bulb-warm {
+  background: #fff1c9;
+  box-shadow: 0 0 14px 4px rgba(255, 241, 201, 0.72);
+}
+
+@keyframes bulb-twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* Guirlandas nos cantos superiores */
+.festive-wreath {
+  position: absolute;
+  top: -22px;
+  width: clamp(110px, 16vw, 180px);
+  height: auto;
+  opacity: 0.88;
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.45));
+  transform-origin: top center;
+  animation: wreath-sway 7s ease-in-out infinite;
+}
+
+.festive-wreath-left {
+  left: -18px;
+}
+
+.festive-wreath-right {
+  right: -18px;
+  animation-delay: -3.5s;
+}
+
+@keyframes wreath-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+/* Biscoitos Gingerbread ao redor */
+.gingerbread {
+  position: absolute;
+  width: clamp(58px, 7.5vw, 92px);
+  height: auto;
+  opacity: 0.58;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.35));
+  animation: cookie-bob 6s ease-in-out infinite;
+}
+
+.gingerbread-left-mid {
+  left: max(2%, calc(50% - 370px));
+  top: 42%;
+  transform: rotate(-12deg);
+}
+
+.gingerbread-right-mid {
+  right: max(2%, calc(50% - 370px));
+  top: 38%;
+  transform: rotate(14deg);
+  animation-delay: -2s;
+}
+
+.gingerbread-left-bottom {
+  left: max(4%, calc(50% - 320px));
+  bottom: 7%;
+  width: clamp(50px, 6vw, 76px);
+  transform: rotate(10deg);
+  animation-delay: -3.5s;
+}
+
+.gingerbread-right-bottom {
+  right: max(4%, calc(50% - 320px));
+  bottom: 8%;
+  width: clamp(50px, 6vw, 76px);
+  transform: rotate(-10deg);
+  animation-delay: -1.2s;
+}
+
+@keyframes cookie-bob {
+  0%,
+  100% {
+    margin-top: 0;
+  }
+  50% {
+    margin-top: -10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .gingerbread-left-mid,
+  .gingerbread-right-mid {
+    opacity: 0.32;
+    top: auto;
+    bottom: 14px;
+  }
+
+  .gingerbread-left-mid {
+    left: 10px;
+  }
+
+  .gingerbread-right-mid {
+    right: 10px;
+  }
+
+  .gingerbread-left-bottom,
+  .gingerbread-right-bottom {
+    display: none;
+  }
+}
+
+/* Snowfall */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, rgba(255, 255, 255, 0.35) 70%);
+  animation-name: snowfall-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes snowfall-fall {
+  0% {
+    transform: translate3d(0, -10px, 0);
+  }
+  50% {
+    transform: translate3d(14px, 50vh, 0);
+  }
+  100% {
+    transform: translate3d(-10px, 105vh, 0);
+  }
+}
+
+/* Card */
+.card {
+  position: relative;
+  width: 100%;
+  padding: 36px 26px 30px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  overflow: hidden;
+}
+
+.card-enter {
+  animation: card-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+  background: var(--gold-soft);
+  border: 1px solid rgba(230, 193, 122, 0.3);
+  margin-bottom: 24px;
+}
+
+.badge-gold {
+  background: rgba(230, 193, 122, 0.2);
+}
+
+.card-title {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.2;
+  margin: 0 0 10px;
+  color: var(--ivory);
+}
+
+.card-subtitle {
+  margin: 0 0 22px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 32ch;
+}
+
+/* Christmas Stocking Illustration */
+.gift-trigger {
+  position: relative;
+  background: none;
+  border: none;
+  padding: 6px 20px 10px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline-offset: 6px;
+  border-radius: 20px;
+}
+
+.gift-trigger:disabled {
+  cursor: wait;
+}
+
+.gift-glow {
+  position: absolute;
+  width: 155px;
+  height: 155px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(230, 193, 122, 0.3) 0%, transparent 70%);
+  filter: blur(10px);
+}
+
+.stocking-stage {
+  position: relative;
+  width: 138px;
+  height: 154px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: 68% 12%;
+  animation: stocking-idle 3.6s ease-in-out infinite;
+  transition: transform 0.25s ease;
+}
+
+.gift-trigger:hover .stocking-stage:not(.is-rummaging) {
+  transform: scale(1.06) rotate(-3deg);
+}
+
+.stocking-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.42));
+}
+
+.stocking-cuff {
+  transform-origin: 90px 38px;
+}
+
+@keyframes stocking-idle {
+  0%,
+  100% {
+    transform: rotate(-2deg) translateY(0);
+  }
+  50% {
+    transform: rotate(2.5deg) translateY(-4px);
+  }
+}
+
+/* Animação de vasculhar dentro da meia */
+.stocking-stage.is-rummaging {
+  animation: stocking-rummage 0.42s ease-in-out infinite;
+}
+
+.stocking-stage.is-rummaging .stocking-cuff {
+  animation: cuff-squish 0.42s ease-in-out infinite;
+}
+
+@keyframes stocking-rummage {
+  0% {
+    transform: rotate(0deg) scale(1, 1);
+  }
+  20% {
+    transform: rotate(-11deg) scale(1.06, 0.94);
+  }
+  45% {
+    transform: rotate(9deg) scale(0.96, 1.05);
+  }
+  70% {
+    transform: rotate(-8deg) scale(1.05, 0.96);
+  }
+  100% {
+    transform: rotate(0deg) scale(1, 1);
+  }
+}
+
+@keyframes cuff-squish {
+  0%,
+  100% {
+    transform: scaleX(1) translateY(0);
+  }
+  35% {
+    transform: scaleX(1.09) translateY(-3px);
+  }
+  70% {
+    transform: scaleX(0.95) translateY(2px);
+  }
+}
+
+.rummage-sparks {
+  position: absolute;
+  top: 18px;
+  left: 52%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.stocking-stage.is-rummaging .rummage-sparks {
+  opacity: 1;
+}
+
+.rummage-spark {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold-bright);
+  opacity: 0;
+}
+
+.stocking-stage.is-rummaging .rummage-spark {
+  animation: spark-pop 0.65s ease-out infinite;
+}
+
+.spark-1 { --sx: -28px; --sy: -34px; animation-delay: 0s; }
+.spark-2 { --sx: -8px; --sy: -44px; background: #ff6b7a; animation-delay: 0.12s; }
+.spark-3 { --sx: 14px; --sy: -40px; animation-delay: 0.24s; }
+.spark-4 { --sx: 30px; --sy: -26px; background: #4ce098; animation-delay: 0.35s; }
+.spark-5 { --sx: 0px; --sy: -50px; background: #fff4d6; animation-delay: 0.45s; }
+
+@keyframes spark-pop {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px) scale(0.4);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--sx), var(--sy)) scale(1.1);
+  }
+}
+
+/* Privacy Notice */
+.privacy-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.82rem;
+  color: var(--ivory);
+  margin-bottom: 22px;
+}
+
+.privacy-notice svg {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+/* Buttons */
+.btn-primary,
+.btn-secondary {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  font-family: var(--font-sans);
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-primary {
+  border: none;
+  color: #16231d;
+  background: linear-gradient(135deg, var(--gold-bright) 0%, var(--gold) 100%);
+  box-shadow: 0 10px 24px rgba(230, 193, 122, 0.28);
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(230, 193, 122, 0.38);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-primary:disabled {
+  opacity: 0.78;
+  cursor: wait;
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ivory);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+/* Revealed State */
+.greeting {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.reveal-label {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.secret-name-frame {
+  width: 100%;
+  padding: 24px 18px;
+  margin-bottom: 18px;
+  border-radius: 20px;
+  background: linear-gradient(150deg, rgba(230, 193, 122, 0.14), rgba(182, 41, 54, 0.14));
+  border: 1px solid rgba(230, 193, 122, 0.42);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.secret-name-icon {
+  color: var(--gold-bright);
+}
+
+.secret-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.85rem, 6vw, 2.35rem);
+  line-height: 1.15;
+  color: var(--gold-bright);
+  word-break: break-word;
+}
+
+.budget-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.86rem;
+  color: var(--ivory);
+  margin-bottom: 16px;
+}
+
+.budget-pill svg {
+  color: var(--gold);
+}
+
+.card-footnote {
+  margin: 0 0 22px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Error State */
+.error-icon-wrap {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(182, 41, 54, 0.18);
+  border: 1px solid rgba(235, 92, 106, 0.35);
+  color: #f38b95;
+  margin-bottom: 18px;
+}
+
+/* Sparkle Burst on Reveal */
+.sparkles-burst {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  pointer-events: none;
+}
+
+.burst-particle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold-bright);
+  opacity: 0;
+  animation: burst-out 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.burst-1,
+.burst-4,
+.burst-7,
+.burst-10 {
+  background: #ef5b67;
+}
+
+.burst-0 { --tx: 0px; --ty: -120px; }
+.burst-1 { --tx: 64px; --ty: -105px; }
+.burst-2 { --tx: 110px; --ty: -55px; }
+.burst-3 { --tx: 125px; --ty: 10px; }
+.burst-4 { --tx: 100px; --ty: 72px; }
+.burst-5 { --tx: 48px; --ty: 112px; }
+.burst-6 { --tx: 0px; --ty: 122px; }
+.burst-7 { --tx: -52px; --ty: 110px; }
+.burst-8 { --tx: -102px; --ty: 68px; }
+.burst-9 { --tx: -124px; --ty: 8px; }
+.burst-10 { --tx: -108px; --ty: -56px; }
+.burst-11 { --tx: -62px; --ty: -106px; }
+
+@keyframes burst-out {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0.3);
+  }
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.footer {
+  font-size: 0.78rem;
+  color: rgba(183, 200, 194, 0.72);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake,
+  .stocking-stage,
+  .light-bulb,
+  .festive-wreath,
+  .gingerbread,
+  .card-enter,
+  .burst-particle {
+    animation: none;
+  }
+}

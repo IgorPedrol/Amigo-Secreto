@@ -1,0 +1,18 @@
+# Build e caches locais
+build/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+HELP.md
+
+# Segredos, logs e testes (não devem ir para a imagem Docker)
+.env
+.env.*
+*.log
+*.pem
+*.key
+*.p12
+*.jks
+src/test/
+.git/

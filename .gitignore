@@ -1,0 +1,74 @@
+# ============================================================
+# Variáveis de ambiente e segredos (NUNCA commitar)
+# ============================================================
+.env
+.env.*
+!.env.example
+
+# Perfis locais/secretos do Spring Boot
+**/application-local.yml
+**/application-local.yaml
+**/application-local.properties
+**/application-secret*.yml
+**/application-secret*.properties
+
+# Chaves, certificados e credenciais (Backend / Android / Cloud)
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+secrets/
+
+# Overrides locais do Docker
+docker-compose.override.yml
+
+# ============================================================
+# Logs e dumps (evita vazamento acidental de debug)
+# ============================================================
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# ============================================================
+# Build, dependências e caches
+# ============================================================
+backend/build/
+backend/.gradle/
+backend/.kotlin/
+backend/HELP.md
+
+frontend/node_modules/
+frontend/dist/
+frontend/.vercel/
+*.tsbuildinfo
+
+android/build/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/app/release/
+
+# ============================================================
+# IDEs e Sistema Operacional
+# ============================================================
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
