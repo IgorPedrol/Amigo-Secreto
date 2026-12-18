@@ -20,7 +20,7 @@ AmigoSecreto/
 ## Destaques de Arquitetura e Segurança
 
 - **Zero Persistência (Privacidade by Design):** nenhum nome, telefone ou resultado de sorteio é gravado em banco de dados, `localStorage`, cookies ou logs do servidor (telefones mascarados como `****9999`, `allowBackup="false"` no Android e limpeza da RAM após o envio).
-- **Algoritmo de Sattolo ($O(n)$):** garante matematicamente um único ciclo fechado onde nenhum participante tira a si mesmo, sem retentativas.
+- **Algoritmo de Sattolo (*O(n)*):** garante matematicamente um único ciclo fechado onde nenhum participante tira a si mesmo, sem retentativas.
 - **Tokens Stateless Binários Compactos em Base62 (AES-256-GCM + AAD):**
   - Empacotamento binário v3 codificado em **Base62 estritamente alfanumérico (`0-9A-Za-z`)**, reduzindo o tamanho da URL em ~45% e eliminando `_` e `-` para garantir links 100% clicáveis no WhatsApp do iPhone (iOS) e Android;
   - Prefixo de 2 caracteres autenticado via **AAD (Additional Authenticated Data)** contendo a versão e o estilo aleatório da meia de Natal;
