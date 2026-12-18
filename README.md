@@ -3,7 +3,7 @@
 Aplicativo de sorteio de Amigo Secreto **100% stateless (sem banco de dados)**, desenvolvido com foco em privacidade, experiência natalina e zero spoilers para o organizador.
 
 
-https://github.com/user-attachments/assets/bbfbbc0b-b4f4-4bbf-a870-4fe42ec7973e
+https://github.com/user-attachments/assets/ccbab3e8-795c-4f69-b1c7-2c95495ad54d
 
 
 ## Visão Geral do Monorepo
