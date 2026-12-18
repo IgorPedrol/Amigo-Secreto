@@ -8,6 +8,12 @@ import retrofit2.http.Url
 interface SecretSantaApi {
 
     @POST
+    suspend fun prepareDraw(
+        @Url fullUrl: String,
+        @Body request: SorteioRequestDto
+    ): Response<SorteioPreparadoResponseDto>
+
+    @POST
     suspend fun dispatchDraw(
         @Url fullUrl: String,
         @Body request: SorteioRequestDto

@@ -242,7 +242,7 @@ class DrawViewModel(
                 .takeIf { it.isNotBlank() }
                 ?.let { "R$ $it" }
 
-            val result = drawRepository.dispatchDraw(
+            val result = drawRepository.prepareDraw(
                 apiBaseUrl = current.apiBaseUrl,
                 eventName = current.eventName,
                 suggestedBudget = formattedBudget,
@@ -250,13 +250,14 @@ class DrawViewModel(
             )
 
             result
-                .onSuccess { summary ->
-                    // Limpa participantes da memória ao concluir (privacidade by design)
+                .onSuccess { prepared ->
+                    // Limpa seleção da tela anterior e inicia a Fila Relâmpago em memória
                     _uiState.update {
                         it.copy(
                             isDispatching = false,
-                            drawSummary = summary,
-                            selectedParticipants = emptyList()
+                            preparedDraw = prepared,
+                            selectedParticipants = emptyList(),
+                            pendingAutoMarkPhone = null
                         )
                     }
                 }
@@ -264,10 +265,42 @@ class DrawViewModel(
                     _uiState.update {
                         it.copy(
                             isDispatching = false,
-                            errorMessage = error.message ?: "Erro ao enviar o sorteio."
+                            errorMessage = error.message ?: "Erro ao preparar o sorteio."
                         )
                     }
                 }
+        }
+    }
+
+    fun onOpenWhatsAppForInvite(phoneE164: String) {
+        _uiState.update { it.copy(pendingAutoMarkPhone = phoneE164) }
+    }
+
+    fun onResumeFromWhatsApp() {
+        val pendingPhone = _uiState.value.pendingAutoMarkPhone ?: return
+        _uiState.update { current ->
+            val draw = current.preparedDraw ?: return@update current.copy(pendingAutoMarkPhone = null)
+            current.copy(
+                preparedDraw = draw.copy(
+                    invites = draw.invites.map { invite ->
+                        if (invite.phoneE164 == pendingPhone) invite.copy(isSent = true) else invite
+                    }
+                ),
+                pendingAutoMarkPhone = null
+            )
+        }
+    }
+
+    fun toggleInviteSent(phoneE164: String) {
+        _uiState.update { current ->
+            val draw = current.preparedDraw ?: return@update current
+            current.copy(
+                preparedDraw = draw.copy(
+                    invites = draw.invites.map { invite ->
+                        if (invite.phoneE164 == phoneE164) invite.copy(isSent = !invite.isSent) else invite
+                    }
+                )
+            )
         }
     }
 
@@ -279,6 +312,8 @@ class DrawViewModel(
         _uiState.update { current ->
             current.copy(
                 drawSummary = null,
+                preparedDraw = null,
+                pendingAutoMarkPhone = null,
                 selectedParticipants = emptyList(),
                 searchQuery = "",
                 errorMessage = null

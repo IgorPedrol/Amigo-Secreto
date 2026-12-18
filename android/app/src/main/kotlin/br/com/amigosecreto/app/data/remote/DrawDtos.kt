@@ -58,3 +58,25 @@ data class ContatoPerfilResponseDto(
     @SerializedName("nomeWhatsApp")
     val nomeWhatsApp: String? = null
 )
+
+data class SorteioPreparadoResponseDto(
+    @SerializedName("nomeEvento")
+    val nomeEvento: String,
+    @SerializedName("totalParticipantes")
+    val totalParticipantes: Int,
+    @SerializedName("convites")
+    val convites: List<ConvitePreparadoResponseDto>
+)
+
+data class ConvitePreparadoResponseDto(
+    @SerializedName("nomeParticipante")
+    val nomeParticipante: String,
+    @SerializedName("telefoneE164")
+    val telefoneE164: String,
+    @SerializedName("telefoneMascarado")
+    val telefoneMascarado: String,
+    @SerializedName("linkRevelacao")
+    val linkRevelacao: String,
+    @SerializedName("mensagemWhatsApp")
+    val mensagemWhatsApp: String
+)

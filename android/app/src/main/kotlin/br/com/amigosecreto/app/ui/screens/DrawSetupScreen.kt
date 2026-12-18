@@ -174,14 +174,14 @@ fun DrawSetupScreen(
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                             Spacer(Modifier.width(12.dp))
-                            Text("Sorteando e enviando...")
+                            Text("Preparando sorteio...")
                         } else {
                             Icon(Icons.Default.CardGiftcard, contentDescription = null)
                             Spacer(Modifier.width(10.dp))
                             val label = if (count < DrawUiState.MIN_PARTICIPANTS) {
                                 "Selecione pelo menos ${DrawUiState.MIN_PARTICIPANTS} ($count/${DrawUiState.MIN_PARTICIPANTS})"
                             } else {
-                                "Sortear e Enviar ($count pessoas)"
+                                "Sortear e Preparar Envios ($count)"
                             }
                             Text(label, fontWeight = FontWeight.Bold)
                         }

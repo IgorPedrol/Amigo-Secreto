@@ -3,6 +3,8 @@ package br.com.amigosecreto.app.data.remote
 import br.com.amigosecreto.app.domain.model.DrawSummary
 import br.com.amigosecreto.app.domain.model.FailedDelivery
 import br.com.amigosecreto.app.domain.model.Participant
+import br.com.amigosecreto.app.domain.model.PreparedDraw
+import br.com.amigosecreto.app.domain.model.PreparedInvite
 import br.com.amigosecreto.app.domain.repository.DrawRepository
 import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +15,60 @@ class RemoteDrawRepository(
     private val api: SecretSantaApi,
     private val gson: Gson
 ) : DrawRepository {
+
+    override suspend fun prepareDraw(
+        apiBaseUrl: String,
+        eventName: String,
+        suggestedBudget: String?,
+        participants: List<Participant>
+    ): Result<PreparedDraw> = withContext(Dispatchers.IO) {
+        val cleanBase = apiBaseUrl.trim().trimEnd('/')
+        val endpoint = "$cleanBase/api/v1/sorteios/preparar"
+
+        val request = SorteioRequestDto(
+            nomeEvento = eventName.trim(),
+            valorSugerido = suggestedBudget?.trim()?.takeIf { it.isNotBlank() },
+            participantes = participants.map {
+                ParticipanteRequestDto(nome = it.name.trim(), telefone = it.phone.trim())
+            }
+        )
+
+        try {
+            val response = api.prepareDraw(endpoint, request)
+            val body = response.body()
+
+            if (response.isSuccessful && body != null) {
+                Result.success(
+                    PreparedDraw(
+                        eventName = body.nomeEvento,
+                        invites = body.convites.map {
+                            PreparedInvite(
+                                participantName = it.nomeParticipante,
+                                phoneE164 = it.telefoneE164,
+                                maskedPhone = it.telefoneMascarado,
+                                revealLink = it.linkRevelacao,
+                                whatsAppMessage = it.mensagemWhatsApp
+                            )
+                        }
+                    )
+                )
+            } else {
+                val message = parseErrorMessage(response.errorBody()?.string())
+                    ?: "Não foi possível preparar o sorteio (HTTP ${response.code()})."
+                Result.failure(IllegalStateException(message))
+            }
+        } catch (_: IOException) {
+            Result.failure(
+                IllegalStateException(
+                    "Não foi possível conectar ao servidor ($cleanBase). Verifique a internet e tente novamente."
+                )
+            )
+        } catch (ex: Exception) {
+            Result.failure(
+                IllegalStateException(ex.message ?: "Erro inesperado ao preparar o sorteio.")
+            )
+        }
+    }
 
     override suspend fun dispatchDraw(
         apiBaseUrl: String,
