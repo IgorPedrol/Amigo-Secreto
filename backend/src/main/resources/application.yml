@@ -1,6 +1,6 @@
 spring:
   application:
-    name: amigo-secreto-api
+    name: nopeek-secret-santa-api
   config:
     import:
       - optional:file:../.env[.properties]

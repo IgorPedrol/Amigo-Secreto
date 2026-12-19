@@ -21,7 +21,7 @@ export function GiftBoxCard({
     <section className="card card-enter" aria-live="polite">
       <CardSnowCap />
       <div className="badge">
-        <span>Amigo Secreto de Natal</span>
+        <span>NoPeek · Secret Santa</span>
       </div>
 
       <button

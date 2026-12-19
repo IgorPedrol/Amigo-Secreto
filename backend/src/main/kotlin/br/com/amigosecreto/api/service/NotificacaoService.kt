@@ -169,7 +169,7 @@ class NotificacaoService(
     ): String = buildString {
         appendLine("🎄 Olá, $nomeParticipante!")
         appendLine()
-        appendLine("O sorteio do *$nomeEvento* foi realizado! 🎁")
+        appendLine("O sorteio do *$nomeEvento* foi realizado no *NoPeek - Secret Santa*! 🎁")
         if (!valorSugerido.isNullOrBlank()) {
             appendLine("💰 Valor sugerido: $valorSugerido")
         }
