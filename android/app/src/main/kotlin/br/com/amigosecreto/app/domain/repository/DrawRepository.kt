@@ -8,6 +8,8 @@ interface DrawRepository {
         apiBaseUrl: String,
         eventName: String,
         suggestedBudget: String?,
-        participants: List<Participant>
+        countryCode: String,
+        participants: List<Participant>,
+        exclusions: List<Pair<Int, Int>> = emptyList()
     ): Result<PreparedDraw>
 }

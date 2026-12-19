@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import br.com.amigosecreto.app.domain.model.ContactItem
+import br.com.amigosecreto.app.domain.model.MutualExclusion
 import br.com.amigosecreto.app.domain.model.Participant
 import br.com.amigosecreto.app.domain.repository.ContactsRepository
 import br.com.amigosecreto.app.domain.repository.DrawRepository
+import br.com.amigosecreto.app.domain.util.PhoneCheckResult
 import br.com.amigosecreto.app.domain.util.PhoneKeyUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,10 +18,11 @@ import kotlinx.coroutines.launch
 
 class DrawViewModel(
     private val contactsRepository: ContactsRepository,
-    private val drawRepository: DrawRepository
+    private val drawRepository: DrawRepository,
+    initialCountryCode: String = PhoneKeyUtils.defaultRegionCode()
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(DrawUiState())
+    private val _uiState = MutableStateFlow(DrawUiState(deviceCountryCode = initialCountryCode))
     val uiState: StateFlow<DrawUiState> = _uiState.asStateFlow()
 
     companion object {
@@ -122,7 +125,11 @@ class DrawViewModel(
                 )
             }
 
-            current.copy(selectedParticipants = updated, errorMessage = null)
+            current.copy(
+                selectedParticipants = updated,
+                exclusions = pruneExclusions(current.exclusions, updated),
+                errorMessage = null
+            )
         }
     }
 
@@ -133,17 +140,33 @@ class DrawViewModel(
             return false
         }
 
+        val oldId = participant.stableId
         val targetKey = PhoneKeyUtils.comparisonKey(participant.phone)
+
         _uiState.update { current ->
+            val updatedParticipants = current.selectedParticipants.map { item ->
+                val matches = if (targetKey != null) {
+                    PhoneKeyUtils.comparisonKey(item.phone) == targetKey
+                } else {
+                    item.phone == null && item.name == participant.name
+                }
+                if (matches) item.copy(name = trimmed) else item
+            }
+
+            val newId = participant.copy(name = trimmed).stableId
+            val updatedExclusions = if (oldId != newId) {
+                current.exclusions.map { ex ->
+                    val a = if (ex.firstId == oldId) newId else ex.firstId
+                    val b = if (ex.secondId == oldId) newId else ex.secondId
+                    MutualExclusion.of(a, b)
+                }
+            } else {
+                current.exclusions
+            }
+
             current.copy(
-                selectedParticipants = current.selectedParticipants.map { item ->
-                    val matches = if (targetKey != null) {
-                        PhoneKeyUtils.comparisonKey(item.phone) == targetKey
-                    } else {
-                        item.phone == null && item.name == participant.name
-                    }
-                    if (matches) item.copy(name = trimmed) else item
-                },
+                selectedParticipants = updatedParticipants,
+                exclusions = updatedExclusions,
                 errorMessage = null
             )
         }
@@ -184,15 +207,22 @@ class DrawViewModel(
             return true
         }
 
-        val digits = PhoneKeyUtils.digitsOnly(trimmedPhone)
-        if (digits.length < 10) {
+        val region = _uiState.value.deviceCountryCode
+        val check = PhoneKeyUtils.analyzePhone(trimmedPhone, region)
+        if (check is PhoneCheckResult.NeedsReview) {
             _uiState.update {
-                it.copy(errorMessage = "Se informar telefone, inclua o DDD (ex: 11 99999-8888) ou deixe vazio.")
+                it.copy(errorMessage = "Telefone inválido para $region. Informe o DDD/código do país (ex: +55, +1) ou deixe vazio.")
             }
             return false
         }
 
-        val key = PhoneKeyUtils.comparisonKey(trimmedPhone)
+        val normalizedE164 = when (check) {
+            is PhoneCheckResult.ValidLocal -> check.e164
+            is PhoneCheckResult.DifferentCountry -> check.e164
+            PhoneCheckResult.NeedsReview -> trimmedPhone
+        }
+
+        val key = PhoneKeyUtils.comparisonKey(normalizedE164)
         val duplicated = key != null && _uiState.value.selectedParticipants.any {
             PhoneKeyUtils.comparisonKey(it.phone) == key
         }
@@ -207,7 +237,7 @@ class DrawViewModel(
             current.copy(
                 selectedParticipants = current.selectedParticipants + Participant(
                     name = trimmedName,
-                    phone = trimmedPhone
+                    phone = normalizedE164
                 ),
                 errorMessage = null
             )
@@ -217,16 +247,55 @@ class DrawViewModel(
 
     fun removeParticipant(participant: Participant) {
         _uiState.update { current ->
+            val updated = current.selectedParticipants - participant
             current.copy(
-                selectedParticipants = current.selectedParticipants - participant,
+                selectedParticipants = updated,
+                exclusions = pruneExclusions(current.exclusions, updated),
                 errorMessage = null
             )
+        }
+    }
+
+    fun goToExclusionsStep() {
+        if (!_uiState.value.canProceedToExclusions) return
+        _uiState.update { it.copy(currentStep = DrawStep.EXCLUSIONS, errorMessage = null) }
+    }
+
+    fun backToSetupStep() {
+        _uiState.update { it.copy(currentStep = DrawStep.SETUP, errorMessage = null) }
+    }
+
+    fun addMutualExclusion(firstId: String, secondId: String) {
+        if (firstId == secondId) return
+        val pair = MutualExclusion.of(firstId, secondId)
+        _uiState.update { current ->
+            if (current.exclusions.contains(pair)) {
+                current
+            } else {
+                current.copy(exclusions = current.exclusions + pair, errorMessage = null)
+            }
+        }
+    }
+
+    fun removeMutualExclusion(pair: MutualExclusion) {
+        _uiState.update { current ->
+            current.copy(exclusions = current.exclusions - pair, errorMessage = null)
         }
     }
 
     fun dispatchDraw() {
         val current = _uiState.value
         if (!current.canDispatch) return
+
+        val indexById = current.selectedParticipants
+            .mapIndexed { index, participant -> participant.stableId to index }
+            .toMap()
+
+        val exclusionIndices = current.exclusions.mapNotNull { pair ->
+            val a = indexById[pair.firstId]
+            val b = indexById[pair.secondId]
+            if (a != null && b != null && a != b) a to b else null
+        }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isDispatching = true, errorMessage = null) }
@@ -241,16 +310,20 @@ class DrawViewModel(
                 apiBaseUrl = current.apiBaseUrl,
                 eventName = current.eventName,
                 suggestedBudget = formattedBudget,
-                participants = current.selectedParticipants
+                countryCode = current.deviceCountryCode,
+                participants = current.selectedParticipants,
+                exclusions = exclusionIndices
             )
 
             result
                 .onSuccess { prepared ->
                     _uiState.update {
                         it.copy(
+                            currentStep = DrawStep.DELIVERY_QUEUE,
                             isDispatching = false,
                             preparedDraw = prepared,
                             selectedParticipants = emptyList(),
+                            exclusions = emptyList(),
                             pendingAutoMarkInviteId = null
                         )
                     }
@@ -305,12 +378,22 @@ class DrawViewModel(
     fun startNewDraw() {
         _uiState.update { current ->
             current.copy(
+                currentStep = DrawStep.SETUP,
                 preparedDraw = null,
                 pendingAutoMarkInviteId = null,
                 selectedParticipants = emptyList(),
+                exclusions = emptyList(),
                 searchQuery = "",
                 errorMessage = null
             )
         }
+    }
+
+    private fun pruneExclusions(
+        exclusions: List<MutualExclusion>,
+        participants: List<Participant>
+    ): List<MutualExclusion> {
+        val validIds = participants.map { it.stableId }.toSet()
+        return exclusions.filter { it.firstId in validIds && it.secondId in validIds }
     }
 }

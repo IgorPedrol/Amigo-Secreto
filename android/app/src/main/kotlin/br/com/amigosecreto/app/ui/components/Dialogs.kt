@@ -21,24 +21,37 @@ import androidx.compose.ui.unit.dp
 fun ManualParticipantDialog(
     initialName: String = "",
     initialPhone: String = "",
-    missingDddHint: Boolean = false,
+    phoneReviewNotice: String? = null,
     suggestedDdd: String? = null,
     onDismiss: () -> Unit,
     onConfirm: (name: String, phone: String) -> Boolean
 ) {
     var name by remember(initialName) { mutableStateOf(initialName) }
     var phone by remember(initialPhone) { mutableStateOf(initialPhone) }
+    val isReviewing = phoneReviewNotice != null
+    val isMissingDdd = phoneReviewNotice == "sem DDD"
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (missingDddHint) "Conferir DDD do contato" else "Adicionar participante") },
+        title = {
+            Text(
+                when {
+                    isMissingDdd -> "Conferir DDD do contato"
+                    isReviewing -> "Conferir telefone do contato"
+                    else -> "Adicionar participante"
+                }
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (missingDddHint) {
-                    val hintText = if (suggestedDdd != null) {
-                        "Este contato estava sem DDD na agenda. Preenchemos automaticamente com o DDD $suggestedDdd (mais comum na sua agenda) — confira se está correto antes de adicionar."
-                    } else {
-                        "Este contato está salvo sem DDD na agenda. Adicione o DDD (ex: 11) antes do número."
+                if (isReviewing) {
+                    val hintText = when {
+                        isMissingDdd && suggestedDdd != null ->
+                            "Este contato estava sem DDD na agenda. Preenchemos automaticamente com o DDD $suggestedDdd (mais comum na sua agenda) — confira se está correto antes de adicionar."
+                        isMissingDdd ->
+                            "Este contato está salvo sem DDD na agenda. Adicione o DDD (ex: 11) antes do número."
+                        else ->
+                            "Este contato possui um formato diferente do padrão do seu aparelho ($phoneReviewNotice). Deseja manter assim ou ajustar o número (com +DDI) antes de adicionar?"
                     }
                     Text(hintText)
                 }
@@ -52,10 +65,15 @@ fun ManualParticipantDialog(
                 OutlinedTextField(
                     value = phone,
                     onValueChange = { phone = it },
-                    label = { Text(if (missingDddHint) "WhatsApp (com DDD)" else "WhatsApp com DDD (opcional)") },
-                    placeholder = { Text("(11) 99999-8888") },
-                    supportingText = if (!missingDddHint) {
-                        { Text("Deixe em branco se não tiver o número — você escolhe a quem enviar no WhatsApp.") }
+                    label = {
+                        Text(
+                            if (isReviewing) "WhatsApp (com DDD ou +DDI)"
+                            else "WhatsApp com DDD/+DDI (opcional)"
+                        )
+                    },
+                    placeholder = { Text("+55 11 99999-8888") },
+                    supportingText = if (!isReviewing) {
+                        { Text("Aceita números de qualquer país (use +DDI para exterior) ou deixe em branco.") }
                     } else null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -71,7 +89,7 @@ fun ManualParticipantDialog(
                     }
                 }
             ) {
-                Text("Adicionar")
+                Text(if (isReviewing) "Confirmar e adicionar" else "Adicionar")
             }
         },
         dismissButton = {

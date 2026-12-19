@@ -7,8 +7,12 @@ data class SorteioRequestDto(
     val nomeEvento: String,
     @SerializedName("valorSugerido")
     val valorSugerido: String?,
+    @SerializedName("codigoPais")
+    val codigoPais: String?,
     @SerializedName("participantes")
-    val participantes: List<ParticipanteRequestDto>
+    val participantes: List<ParticipanteRequestDto>,
+    @SerializedName("exclusoes")
+    val exclusoes: List<ExclusaoRequestDto> = emptyList()
 )
 
 data class ParticipanteRequestDto(
@@ -16,6 +20,13 @@ data class ParticipanteRequestDto(
     val nome: String,
     @SerializedName("telefone")
     val telefone: String? = null
+)
+
+data class ExclusaoRequestDto(
+    @SerializedName("participanteA")
+    val participanteA: Int,
+    @SerializedName("participanteB")
+    val participanteB: Int
 )
 
 data class SorteioPreparadoResponseDto(

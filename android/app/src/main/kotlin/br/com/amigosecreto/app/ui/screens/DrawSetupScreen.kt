@@ -28,7 +28,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Edit
@@ -43,6 +44,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -75,6 +77,7 @@ import br.com.amigosecreto.app.domain.model.ContactItem
 import br.com.amigosecreto.app.domain.model.Participant
 import br.com.amigosecreto.app.domain.util.PhoneKeyUtils
 import br.com.amigosecreto.app.ui.components.EditParticipantNameDialog
+import br.com.amigosecreto.app.ui.components.HowItWorksDialog
 import br.com.amigosecreto.app.ui.components.ManualParticipantDialog
 import br.com.amigosecreto.app.ui.viewmodel.DrawUiState
 
@@ -90,14 +93,15 @@ fun DrawSetupScreen(
     onAddManualParticipant: (String, String) -> Boolean,
     onRenameParticipant: (Participant, String) -> Boolean,
     onRemoveParticipant: (Participant) -> Unit,
-    onDispatchDraw: () -> Unit,
+    onProceedToExclusions: () -> Unit,
     onClearError: () -> Unit
 ) {
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var showManualDialog by remember { mutableStateOf(false) }
+    var showHowItWorks by remember { mutableStateOf(false) }
     var editingParticipant by remember { mutableStateOf<Participant?>(null) }
-    var contactMissingDdd by remember { mutableStateOf<ContactItem?>(null) }
+    var contactToReview by remember { mutableStateOf<ContactItem?>(null) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -132,9 +136,18 @@ fun DrawSetupScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Secret Santa · Sorteio privado e sem cadastro",
+                            text = "Etapa 1 de 3 · Secret Santa",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showHowItWorks = true }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                            contentDescription = "Como funciona",
+                            tint = MaterialTheme.colorScheme.secondary
                         )
                     }
                 },
@@ -157,30 +170,22 @@ fun DrawSetupScreen(
                 ) {
                     val count = uiState.selectedParticipants.size
                     Button(
-                        onClick = onDispatchDraw,
-                        enabled = uiState.canDispatch,
+                        onClick = onProceedToExclusions,
+                        enabled = uiState.canProceedToExclusions,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(54.dp)
                     ) {
-                        if (uiState.isDispatching) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.5.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Text("Preparando sorteio...")
+                        val label = if (count < DrawUiState.MIN_PARTICIPANTS) {
+                            "Selecione pelo menos ${DrawUiState.MIN_PARTICIPANTS} ($count/${DrawUiState.MIN_PARTICIPANTS})"
                         } else {
-                            Icon(Icons.Default.CardGiftcard, contentDescription = null)
+                            "Continuar ($count pessoas)"
+                        }
+                        Text(label, fontWeight = FontWeight.Bold)
+                        if (count >= DrawUiState.MIN_PARTICIPANTS) {
                             Spacer(Modifier.width(10.dp))
-                            val label = if (count < DrawUiState.MIN_PARTICIPANTS) {
-                                "Selecione pelo menos ${DrawUiState.MIN_PARTICIPANTS} ($count/${DrawUiState.MIN_PARTICIPANTS})"
-                            } else {
-                                "Sortear e Preparar Envios ($count)"
-                            }
-                            Text(label, fontWeight = FontWeight.Bold)
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
                         }
                     }
                 }
@@ -364,18 +369,16 @@ fun DrawSetupScreen(
                     contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
                     items(uiState.filteredContacts, key = { it.id }) { contact ->
-                        val hasDdd = contact.normalizedDigits.length >= 10
                         val contactKey = PhoneKeyUtils.comparisonKey(contact.normalizedDigits)
-                        val isSelected = hasDdd && contactKey != null && selectedKeys.contains(contactKey)
+                        val isSelected = contactKey != null && selectedKeys.contains(contactKey)
                         ContactRow(
                             contact = contact,
                             selected = isSelected,
-                            missingDdd = !hasDdd,
                             onClick = {
-                                if (hasDdd) {
+                                if (isSelected || !contact.needsPhoneReview) {
                                     onToggleContact(contact)
                                 } else {
-                                    contactMissingDdd = contact
+                                    contactToReview = contact
                                 }
                             }
                         )
@@ -386,6 +389,10 @@ fun DrawSetupScreen(
         }
     }
 
+    if (showHowItWorks) {
+        HowItWorksDialog(onDismiss = { showHowItWorks = false })
+    }
+
     if (showManualDialog) {
         ManualParticipantDialog(
             onDismiss = { showManualDialog = false },
@@ -393,8 +400,9 @@ fun DrawSetupScreen(
         )
     }
 
-    contactMissingDdd?.let { contact ->
-        val dddSugerido = uiState.mostCommonDdd
+    contactToReview?.let { contact ->
+        val isMissingDdd = contact.phoneNotice == "sem DDD"
+        val dddSugerido = if (isMissingDdd) uiState.mostCommonDdd else null
         val prefilledPhone = if (dddSugerido != null) {
             "($dddSugerido) ${contact.phoneDisplay}"
         } else {
@@ -403,9 +411,9 @@ fun DrawSetupScreen(
         ManualParticipantDialog(
             initialName = contact.name,
             initialPhone = prefilledPhone,
-            missingDddHint = true,
+            phoneReviewNotice = contact.phoneNotice ?: "conferir número",
             suggestedDdd = dddSugerido,
-            onDismiss = { contactMissingDdd = null },
+            onDismiss = { contactToReview = null },
             onConfirm = onAddManualParticipant
         )
     }
@@ -424,9 +432,9 @@ fun DrawSetupScreen(
 private fun ContactRow(
     contact: ContactItem,
     selected: Boolean,
-    missingDdd: Boolean,
     onClick: () -> Unit
 ) {
+    val showNotice = contact.needsPhoneReview && !contact.phoneNotice.isNullOrBlank()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -461,9 +469,9 @@ private fun ContactRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = if (missingDdd) "${contact.phoneDisplay} • sem DDD" else contact.phoneDisplay,
+                text = if (showNotice) "${contact.phoneDisplay} • ${contact.phoneNotice}" else contact.phoneDisplay,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (missingDdd) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (showNotice) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Checkbox(

@@ -104,7 +104,7 @@ fun DrawDeliveryQueueScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = preparedDraw.eventName,
+                            text = "Etapa 3 de 3 · ${preparedDraw.eventName}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.secondary
                         )

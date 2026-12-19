@@ -18,7 +18,9 @@ class RemoteDrawRepository(
         apiBaseUrl: String,
         eventName: String,
         suggestedBudget: String?,
-        participants: List<Participant>
+        countryCode: String,
+        participants: List<Participant>,
+        exclusions: List<Pair<Int, Int>>
     ): Result<PreparedDraw> = withContext(Dispatchers.IO) {
         val cleanBase = apiBaseUrl.trim().trimEnd('/')
         val endpoint = "$cleanBase/api/v1/sorteios/preparar"
@@ -26,11 +28,15 @@ class RemoteDrawRepository(
         val request = SorteioRequestDto(
             nomeEvento = eventName.trim(),
             valorSugerido = suggestedBudget?.trim()?.takeIf { it.isNotBlank() },
+            codigoPais = countryCode.trim().uppercase().takeIf { it.length == 2 },
             participantes = participants.map {
                 ParticipanteRequestDto(
                     nome = it.name.trim(),
                     telefone = it.phone?.trim()?.takeIf { tel -> tel.isNotBlank() }
                 )
+            },
+            exclusoes = exclusions.map { (a, b) ->
+                ExclusaoRequestDto(participanteA = a, participanteB = b)
             }
         )
 

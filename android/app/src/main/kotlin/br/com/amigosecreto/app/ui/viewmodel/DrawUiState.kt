@@ -2,11 +2,21 @@ package br.com.amigosecreto.app.ui.viewmodel
 
 import br.com.amigosecreto.app.BuildConfig
 import br.com.amigosecreto.app.domain.model.ContactItem
+import br.com.amigosecreto.app.domain.model.MutualExclusion
 import br.com.amigosecreto.app.domain.model.Participant
 import br.com.amigosecreto.app.domain.model.PreparedDraw
+import br.com.amigosecreto.app.domain.util.PhoneKeyUtils
+
+enum class DrawStep {
+    SETUP,
+    EXCLUSIONS,
+    DELIVERY_QUEUE
+}
 
 data class DrawUiState(
+    val currentStep: DrawStep = DrawStep.SETUP,
     val apiBaseUrl: String = BuildConfig.DEFAULT_API_BASE_URL.trimEnd('/'),
+    val deviceCountryCode: String = PhoneKeyUtils.defaultRegionCode(),
     val eventName: String = "Natal da Família",
     val suggestedBudget: String = "",
     val searchQuery: String = "",
@@ -14,6 +24,7 @@ data class DrawUiState(
     val isLoadingContacts: Boolean = false,
     val contacts: List<ContactItem> = emptyList(),
     val selectedParticipants: List<Participant> = emptyList(),
+    val exclusions: List<MutualExclusion> = emptyList(),
     val isDispatching: Boolean = false,
     val errorMessage: String? = null,
     val preparedDraw: PreparedDraw? = null,
@@ -30,22 +41,28 @@ data class DrawUiState(
             }
         }
 
-    val canDispatch: Boolean
+    val canProceedToExclusions: Boolean
         get() = eventName.isNotBlank() &&
             selectedParticipants.size >= MIN_PARTICIPANTS &&
             !isDispatching
 
+    val canDispatch: Boolean
+        get() = canProceedToExclusions
+
     /**
      * Infere em memória o DDD brasileiro mais frequente da agenda para pré-preencher
-     * contatos salvos sem DDD, mantendo zero persistência em disco ou banco.
+     * contatos salvos sem DDD (quando a região do aparelho for BR).
      */
     val mostCommonDdd: String?
-        get() = contacts
-            .mapNotNull { extractBrazilianDdd(it.normalizedDigits) }
-            .groupingBy { it }
-            .eachCount()
-            .maxByOrNull { it.value }
-            ?.key
+        get() {
+            if (deviceCountryCode != "BR") return null
+            return contacts
+                .mapNotNull { extractBrazilianDdd(it.normalizedDigits) }
+                .groupingBy { it }
+                .eachCount()
+                .maxByOrNull { it.value }
+                ?.key
+        }
 
     private fun extractBrazilianDdd(digits: String): String? {
         val candidate = when {

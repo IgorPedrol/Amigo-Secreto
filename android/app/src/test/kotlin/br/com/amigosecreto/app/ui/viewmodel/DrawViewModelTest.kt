@@ -128,8 +128,46 @@ class DrawViewModelTest {
     }
 
     @Test
+    fun `deve gerenciar exclusoes mutuas e limpar quando participante e removido`() = runTest {
+        val viewModel = criarViewModel()
+
+        viewModel.addManualParticipant("Ana", "(11) 99999-0001")
+        viewModel.addManualParticipant("Bruno", "(11) 99999-0002")
+        viewModel.addManualParticipant("Carla", "(11) 99999-0003")
+        viewModel.addManualParticipant("Diego", "(11) 99999-0004")
+
+        viewModel.goToExclusionsStep()
+        assertEquals(DrawStep.EXCLUSIONS, viewModel.uiState.value.currentStep)
+
+        val ana = viewModel.uiState.value.selectedParticipants[0]
+        val bruno = viewModel.uiState.value.selectedParticipants[1]
+
+        viewModel.addMutualExclusion(ana.stableId, bruno.stableId)
+        viewModel.addMutualExclusion(bruno.stableId, ana.stableId) // duplicata na ordem inversa
+        assertEquals(1, viewModel.uiState.value.exclusions.size)
+
+        viewModel.backToSetupStep()
+        assertEquals(DrawStep.SETUP, viewModel.uiState.value.currentStep)
+
+        viewModel.removeParticipant(ana)
+        assertTrue(viewModel.uiState.value.exclusions.isEmpty())
+    }
+
+    @Test
+    fun `deve aceitar telefones internacionais com DDI via libphonenumber`() = runTest {
+        val viewModel = criarViewModel()
+
+        assertTrue(viewModel.addManualParticipant("John", "+1 (415) 555-2671"))
+        assertTrue(viewModel.addManualParticipant("Beatriz", "+351 912 345 678"))
+        assertEquals(2, viewModel.uiState.value.selectedParticipants.size)
+        assertEquals("14155552671", viewModel.uiState.value.selectedParticipants[0].phone)
+        assertEquals("351912345678", viewModel.uiState.value.selectedParticipants[1].phone)
+    }
+
+    @Test
     fun `deve identificar o DDD mais comum da agenda corretamente`() {
         val state = DrawUiState(
+            deviceCountryCode = "BR",
             contacts = listOf(
                 ContactItem("1", "Ana", "(19) 99999-0001", "19999990001"),
                 ContactItem("2", "Bruno", "+55 19 98888-0002", "5519988880002"),
@@ -153,9 +191,11 @@ class DrawViewModelTest {
                 apiBaseUrl: String,
                 eventName: String,
                 suggestedBudget: String?,
-                participants: List<Participant>
+                countryCode: String,
+                participants: List<Participant>,
+                exclusions: List<Pair<Int, Int>>
             ): Result<PreparedDraw> = prepareResult
         }
-        return DrawViewModel(fakeContacts, fakeDraw)
+        return DrawViewModel(fakeContacts, fakeDraw, initialCountryCode = "BR")
     }
 }

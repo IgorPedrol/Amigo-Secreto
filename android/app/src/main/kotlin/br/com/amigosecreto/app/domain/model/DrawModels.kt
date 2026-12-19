@@ -4,13 +4,31 @@ data class ContactItem(
     val id: String,
     val name: String,
     val phoneDisplay: String,
-    val normalizedDigits: String
+    val normalizedDigits: String,
+    val needsPhoneReview: Boolean = false,
+    val phoneNotice: String? = null
 )
 
 data class Participant(
     val name: String,
     val phone: String? = null
-)
+) {
+    val stableId: String
+        get() = phone?.trim()?.takeIf { it.isNotBlank() } ?: "manual:${name.trim().lowercase()}"
+}
+
+/**
+ * Representa uma exclusão mútua (A ⇄ B): A não tira B e B não tira A.
+ */
+data class MutualExclusion(
+    val firstId: String,
+    val secondId: String
+) {
+    companion object {
+        fun of(idA: String, idB: String): MutualExclusion =
+            if (idA <= idB) MutualExclusion(idA, idB) else MutualExclusion(idB, idA)
+    }
+}
 
 data class PreparedInvite(
     val id: String,
