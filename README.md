@@ -2,13 +2,12 @@
 
 # 🎄 NoPeek - Secret Santa
 
-**Ecossistema completo e 100% stateless (sem banco de dados) para sorteios de Amigo Secreto sem spoilers**  
+**Ecossistema completo e 100% stateless (sem banco de dados) para sorteios de Amigo Secreto com foco em privacidade e links criptografados**  
 App Android Nativo · API REST Stateless · Página Natalina de Revelação
 
 <p>
   <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
   <img src="https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot" />
-  <img src="https://img.shields.io/badge/Java_21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 21" />
   <img src="https://img.shields.io/badge/Jetpack_Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
   <img src="https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
 </p>
@@ -49,7 +48,7 @@ https://github.com/user-attachments/assets/ccbab3e8-795c-4f69-b1c7-2c95495ad54d
 ```text
 AmigoSecreto/
 ├── android/              # App nativo Android (Kotlin + Jetpack Compose + Material 3, MVVM + Clean Architecture)
-├── backend/              # API REST stateless (Kotlin + Spring Boot 4 + Java 21, Arquitetura em Camadas)
+├── backend/              # API REST stateless (Kotlin + Spring Boot 4 / JVM 21, Arquitetura em Camadas)
 ├── frontend/             # Página natalina de revelação mobile-first (React + TypeScript + Vite)
 ├── docker-compose.yml    # Ambiente opcional da Evolution API v2 para testes locais de disparo automático
 └── .env.example          # Modelo de variáveis de ambiente para desenvolvimento local
@@ -76,7 +75,7 @@ AmigoSecreto/
 | Módulo | Tecnologias |
 | --- | --- |
 | **📱 Android** | Kotlin, Jetpack Compose, Material 3, Coroutines/StateFlow, Retrofit, OkHttp |
-| **⚙️ Back-end** | Kotlin 2.4, Spring Boot 4, Java 21, Gradle Kotlin DSL, AES-256-GCM, JUnit 5 |
+| **⚙️ Back-end** | Kotlin 2.4 (JVM 21), Spring Boot 4, Gradle Kotlin DSL, AES-256-GCM, JUnit 5 |
 | **🎄 Web (Revelação)** | React 19, TypeScript, Vite, SVGs vetoriais natalinos, WCAG 2.2 |
 
 ---
