@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎄 Amigo Secreto
+# 🎄 NoPeek - Secret Santa
 
 **Ecossistema completo e 100% stateless (sem banco de dados) para sorteios de Amigo Secreto sem spoilers**  
 App Android Nativo · API REST Stateless · Página Natalina de Revelação

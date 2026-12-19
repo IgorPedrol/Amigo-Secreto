@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AmigoSecretoAndroid"
+rootProject.name = "NoPeekSecretSanta"
 include(":app")

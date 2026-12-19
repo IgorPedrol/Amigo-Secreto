@@ -72,7 +72,7 @@ export function App() {
         )}
 
         <footer className="footer">
-          <span>Sorteio 100% Seguro.</span>
+          <span>NoPeek - Secret Santa · Sorteio 100% Seguro.</span>
         </footer>
       </div>
     </main>

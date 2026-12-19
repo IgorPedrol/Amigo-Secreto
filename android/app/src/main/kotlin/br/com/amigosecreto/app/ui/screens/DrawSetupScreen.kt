@@ -128,11 +128,11 @@ fun DrawSetupScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Amigo Secreto",
+                            text = "NoPeek",
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Sorteio privado e sem cadastro",
+                            text = "Secret Santa · Sorteio privado e sem cadastro",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
