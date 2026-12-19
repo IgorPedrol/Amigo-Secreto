@@ -29,7 +29,10 @@ class RemoteDrawRepository(
             nomeEvento = eventName.trim(),
             valorSugerido = suggestedBudget?.trim()?.takeIf { it.isNotBlank() },
             participantes = participants.map {
-                ParticipanteRequestDto(nome = it.name.trim(), telefone = it.phone.trim())
+                ParticipanteRequestDto(
+                    nome = it.name.trim(),
+                    telefone = it.phone?.trim()?.takeIf { tel -> tel.isNotBlank() }
+                )
             }
         )
 
@@ -41,13 +44,14 @@ class RemoteDrawRepository(
                 Result.success(
                     PreparedDraw(
                         eventName = body.nomeEvento,
-                        invites = body.convites.map {
+                        invites = body.convites.mapIndexed { index, item ->
                             PreparedInvite(
-                                participantName = it.nomeParticipante,
-                                phoneE164 = it.telefoneE164,
-                                maskedPhone = it.telefoneMascarado,
-                                revealLink = it.linkRevelacao,
-                                whatsAppMessage = it.mensagemWhatsApp
+                                id = item.telefoneE164 ?: "manual-$index-${item.nomeParticipante}",
+                                participantName = item.nomeParticipante,
+                                phoneE164 = item.telefoneE164,
+                                maskedPhone = item.telefoneMascarado,
+                                revealLink = item.linkRevelacao,
+                                whatsAppMessage = item.mensagemWhatsApp
                             )
                         }
                     )
@@ -83,7 +87,10 @@ class RemoteDrawRepository(
             nomeEvento = eventName.trim(),
             valorSugerido = suggestedBudget?.trim()?.takeIf { it.isNotBlank() },
             participantes = participants.map {
-                ParticipanteRequestDto(nome = it.name.trim(), telefone = it.phone.trim())
+                ParticipanteRequestDto(
+                    nome = it.name.trim(),
+                    telefone = it.phone?.trim()?.takeIf { tel -> tel.isNotBlank() }
+                )
             }
         )
 

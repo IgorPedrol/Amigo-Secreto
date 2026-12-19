@@ -111,12 +111,12 @@ class DrawViewModel(
         _uiState.update { current ->
             val key = contact.normalizedDigits.takeLast(10)
             val exists = current.selectedParticipants.any {
-                it.phone.replace(NON_DIGITS, "").takeLast(10) == key
+                it.phone?.replace(NON_DIGITS, "")?.takeLast(10) == key
             }
 
             val updated = if (exists) {
                 current.selectedParticipants.filterNot {
-                    it.phone.replace(NON_DIGITS, "").takeLast(10) == key
+                    it.phone?.replace(NON_DIGITS, "")?.takeLast(10) == key
                 }
             } else {
                 addedPhone = contact.phoneDisplay
@@ -141,11 +141,16 @@ class DrawViewModel(
             return false
         }
 
-        val targetKey = participant.phone.replace(NON_DIGITS, "").takeLast(10)
+        val targetKey = participant.phone?.replace(NON_DIGITS, "")?.takeLast(10)
         _uiState.update { current ->
             current.copy(
                 selectedParticipants = current.selectedParticipants.map { item ->
-                    if (item.phone.replace(NON_DIGITS, "").takeLast(10) == targetKey) {
+                    val matches = if (targetKey != null) {
+                        item.phone?.replace(NON_DIGITS, "")?.takeLast(10) == targetKey
+                    } else {
+                        item.phone == null && item.name == participant.name
+                    }
+                    if (matches) {
                         item.copy(name = trimmed, isEditedManually = true)
                     } else {
                         item
@@ -167,7 +172,7 @@ class DrawViewModel(
             _uiState.update { current ->
                 current.copy(
                     selectedParticipants = current.selectedParticipants.map { item ->
-                        val samePhone = item.phone.replace(NON_DIGITS, "").takeLast(10) == targetKey
+                        val samePhone = item.phone?.replace(NON_DIGITS, "")?.takeLast(10) == targetKey
                         if (samePhone && !item.isEditedManually) {
                             item.copy(name = whatsAppName)
                         } else {
@@ -181,17 +186,49 @@ class DrawViewModel(
 
     fun addManualParticipant(name: String, phone: String): Boolean {
         val trimmedName = name.trim()
-        val digits = phone.replace(NON_DIGITS, "")
-        if (trimmedName.isBlank() || digits.length < 10) {
+        val trimmedPhone = phone.trim()
+
+        if (trimmedName.isBlank()) {
             _uiState.update {
-                it.copy(errorMessage = "Informe um nome válido e telefone com DDD.")
+                it.copy(errorMessage = "Informe o nome do participante.")
+            }
+            return false
+        }
+
+        if (trimmedPhone.isBlank()) {
+            val duplicatedName = _uiState.value.selectedParticipants.any {
+                it.phone == null && it.name.equals(trimmedName, ignoreCase = true)
+            }
+            if (duplicatedName) {
+                _uiState.update {
+                    it.copy(errorMessage = "Já existe um participante sem número com esse nome. Diferencie (ex: $trimmedName S.).")
+                }
+                return false
+            }
+
+            _uiState.update { current ->
+                current.copy(
+                    selectedParticipants = current.selectedParticipants + Participant(
+                        name = trimmedName,
+                        phone = null
+                    ),
+                    errorMessage = null
+                )
+            }
+            return true
+        }
+
+        val digits = trimmedPhone.replace(NON_DIGITS, "")
+        if (digits.length < 10) {
+            _uiState.update {
+                it.copy(errorMessage = "Se informar telefone, inclua o DDD (ex: 11 99999-8888) ou deixe vazio.")
             }
             return false
         }
 
         val key = digits.takeLast(10)
         val duplicated = _uiState.value.selectedParticipants.any {
-            it.phone.replace(NON_DIGITS, "").takeLast(10) == key
+            it.phone?.replace(NON_DIGITS, "")?.takeLast(10) == key
         }
         if (duplicated) {
             _uiState.update {
@@ -204,12 +241,12 @@ class DrawViewModel(
             current.copy(
                 selectedParticipants = current.selectedParticipants + Participant(
                     name = trimmedName,
-                    phone = phone.trim()
+                    phone = trimmedPhone
                 ),
                 errorMessage = null
             )
         }
-        resolveWhatsAppNameAsync(phone.trim())
+        resolveWhatsAppNameAsync(trimmedPhone)
         return true
     }
 
@@ -265,18 +302,18 @@ class DrawViewModel(
         }
     }
 
-    fun onOpenWhatsAppForInvite(phoneE164: String) {
-        _uiState.update { it.copy(pendingAutoMarkPhone = phoneE164) }
+    fun onOpenWhatsAppForInvite(inviteId: String) {
+        _uiState.update { it.copy(pendingAutoMarkPhone = inviteId) }
     }
 
     fun onResumeFromWhatsApp() {
-        val pendingPhone = _uiState.value.pendingAutoMarkPhone ?: return
+        val pendingId = _uiState.value.pendingAutoMarkPhone ?: return
         _uiState.update { current ->
             val draw = current.preparedDraw ?: return@update current.copy(pendingAutoMarkPhone = null)
             current.copy(
                 preparedDraw = draw.copy(
                     invites = draw.invites.map { invite ->
-                        if (invite.phoneE164 == pendingPhone) invite.copy(isSent = true) else invite
+                        if (invite.id == pendingId) invite.copy(isSent = true) else invite
                     }
                 ),
                 pendingAutoMarkPhone = null
@@ -284,13 +321,13 @@ class DrawViewModel(
         }
     }
 
-    fun toggleInviteSent(phoneE164: String) {
+    fun toggleInviteSent(inviteId: String) {
         _uiState.update { current ->
             val draw = current.preparedDraw ?: return@update current
             current.copy(
                 preparedDraw = draw.copy(
                     invites = draw.invites.map { invite ->
-                        if (invite.phoneE164 == phoneE164) invite.copy(isSent = !invite.isSent) else invite
+                        if (invite.id == inviteId) invite.copy(isSent = !invite.isSent) else invite
                     }
                 )
             )

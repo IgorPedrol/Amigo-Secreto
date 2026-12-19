@@ -73,18 +73,30 @@ class DrawViewModelTest {
     }
 
     @Test
+    fun `deve permitir adicionar participante manual sem telefone e impedir nome duplicado sem telefone`() = runTest {
+        val viewModel = criarViewModel()
+
+        assertTrue(viewModel.addManualParticipant("Amigo do Bruno", ""))
+        assertEquals(1, viewModel.uiState.value.selectedParticipants.size)
+        assertEquals(null, viewModel.uiState.value.selectedParticipants.first().phone)
+
+        assertFalse(viewModel.addManualParticipant("amigo do bruno", ""))
+        assertEquals(1, viewModel.uiState.value.selectedParticipants.size)
+    }
+
+    @Test
     fun `deve preparar fila relampago e avancar automaticamente ao voltar do WhatsApp`() = runTest {
         val convites = listOf(
-            PreparedInvite("Ana", "5511999990001", "****0001", "https://app/r/30abc", "Oi Ana"),
-            PreparedInvite("Bruno", "5511999990002", "****0002", "https://app/r/31def", "Oi Bruno"),
-            PreparedInvite("Carla", "5511999990003", "****0003", "https://app/r/32ghi", "Oi Carla")
+            PreparedInvite("5511999990001", "Ana", "5511999990001", "****0001", "https://app/r/30abc", "Oi Ana"),
+            PreparedInvite("manual-1-Bruno", "Bruno", null, null, "https://app/r/31def", "Oi Bruno"),
+            PreparedInvite("5511999990003", "Carla", "5511999990003", "****0003", "https://app/r/32ghi", "Oi Carla")
         )
         val viewModel = criarViewModel(
             prepareResult = Result.success(PreparedDraw("Natal da Família", convites))
         )
 
         viewModel.addManualParticipant("Ana", "11999990001")
-        viewModel.addManualParticipant("Bruno", "11999990002")
+        viewModel.addManualParticipant("Bruno", "")
         viewModel.addManualParticipant("Carla", "11999990003")
 
         viewModel.dispatchDraw()

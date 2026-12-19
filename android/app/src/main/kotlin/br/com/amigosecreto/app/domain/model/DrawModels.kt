@@ -9,7 +9,7 @@ data class ContactItem(
 
 data class Participant(
     val name: String,
-    val phone: String,
+    val phone: String? = null,
     val isEditedManually: Boolean = false
 )
 
@@ -31,9 +31,10 @@ data class DrawSummary(
 }
 
 data class PreparedInvite(
+    val id: String,
     val participantName: String,
-    val phoneE164: String,
-    val maskedPhone: String,
+    val phoneE164: String?,
+    val maskedPhone: String?,
     val revealLink: String,
     val whatsAppMessage: String,
     val isSent: Boolean = false

@@ -24,7 +24,6 @@ data class ParticipanteRequest(
     @field:Size(max = 60, message = "O nome do participante deve ter no máximo 60 caracteres.")
     val nome: String,
 
-    @field:NotBlank(message = "O telefone do participante é obrigatório.")
     @field:Size(max = 25, message = "Telefone com tamanho inválido.")
-    val telefone: String
+    val telefone: String? = null
 )

@@ -15,7 +15,7 @@ data class ParticipanteRequestDto(
     @SerializedName("nome")
     val nome: String,
     @SerializedName("telefone")
-    val telefone: String
+    val telefone: String? = null
 )
 
 data class SorteioResponseDto(
@@ -72,9 +72,9 @@ data class ConvitePreparadoResponseDto(
     @SerializedName("nomeParticipante")
     val nomeParticipante: String,
     @SerializedName("telefoneE164")
-    val telefoneE164: String,
+    val telefoneE164: String? = null,
     @SerializedName("telefoneMascarado")
-    val telefoneMascarado: String,
+    val telefoneMascarado: String? = null,
     @SerializedName("linkRevelacao")
     val linkRevelacao: String,
     @SerializedName("mensagemWhatsApp")

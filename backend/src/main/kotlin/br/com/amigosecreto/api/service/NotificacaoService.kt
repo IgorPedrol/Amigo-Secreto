@@ -37,7 +37,7 @@ class NotificacaoService(
     fun prepararSorteio(
         nomeEvento: String,
         valorSugerido: String?,
-        participantesEntrada: List<Pair<String, String>>
+        participantesEntrada: List<Pair<String, String?>>
     ): SorteioPreparado {
         val convites = gerarConvites(nomeEvento, valorSugerido, participantesEntrada)
         logger.info("Sorteio preparado em memória para {} participante(s).", convites.size)
@@ -50,7 +50,7 @@ class NotificacaoService(
     fun sortearEEnviar(
         nomeEvento: String,
         valorSugerido: String?,
-        participantesEntrada: List<Pair<String, String>>
+        participantesEntrada: List<Pair<String, String?>>
     ): ResumoEnvio {
         val convites = gerarConvites(nomeEvento, valorSugerido, participantesEntrada)
         var sucessos = 0
@@ -59,23 +59,36 @@ class NotificacaoService(
         logger.info("Iniciando disparo de {} convites de amigo secreto.", convites.size)
 
         convites.forEachIndexed { index, convite ->
+            val telefone = convite.telefoneE164
+            if (telefone == null) {
+                falhas.add(
+                    ResultadoEnvio.Falha(
+                        nomeParticipante = convite.nomeParticipante,
+                        telefoneMascarado = "sem número",
+                        motivo = "Participante sem telefone informado — envie o link manualmente.",
+                        linkFallback = convite.linkRevelacao
+                    )
+                )
+                return@forEachIndexed
+            }
+
             if (index > 0) {
                 aguardarIntervaloAntiSpam()
             }
 
             try {
-                whatsAppClient.enviarMensagem(convite.telefoneE164, convite.mensagemWhatsApp)
+                whatsAppClient.enviarMensagem(telefone, convite.mensagemWhatsApp)
                 sucessos++
             } catch (ex: Exception) {
                 logger.warn(
                     "Falha ao enviar convite para destino {}: {}",
-                    convite.telefoneMascarado,
+                    convite.telefoneMascarado ?: "sem-numero",
                     ex.javaClass.simpleName
                 )
                 falhas.add(
                     ResultadoEnvio.Falha(
                         nomeParticipante = convite.nomeParticipante,
-                        telefoneMascarado = convite.telefoneMascarado,
+                        telefoneMascarado = convite.telefoneMascarado ?: "sem número",
                         motivo = ex.message ?: "Falha ao enviar mensagem pelo WhatsApp.",
                         linkFallback = convite.linkRevelacao
                     )
@@ -95,12 +108,17 @@ class NotificacaoService(
     private fun gerarConvites(
         nomeEvento: String,
         valorSugerido: String?,
-        participantesEntrada: List<Pair<String, String>>
+        participantesEntrada: List<Pair<String, String?>>
     ): List<ConvitePreparado> {
         val participantes = participantesEntrada.map { (nome, telefoneBruto) ->
+            val telefoneNormalizado = telefoneBruto
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+                ?.let { telefoneNormalizador.normalizar(it) }
+
             Participante(
                 nome = nome.trim(),
-                telefoneE164 = telefoneNormalizador.normalizar(telefoneBruto)
+                telefoneE164 = telefoneNormalizado
             )
         }
 
@@ -136,7 +154,7 @@ class NotificacaoService(
             ConvitePreparado(
                 nomeParticipante = par.doador.nome,
                 telefoneE164 = par.doador.telefoneE164,
-                telefoneMascarado = telefoneNormalizador.mascarar(par.doador.telefoneE164),
+                telefoneMascarado = par.doador.telefoneE164?.let { telefoneNormalizador.mascarar(it) },
                 linkRevelacao = linkRevelacao,
                 mensagemWhatsApp = mensagem
             )

@@ -356,7 +356,7 @@ fun DrawSetupScreen(
             } else {
                 val selectedKeys = remember(uiState.selectedParticipants) {
                     uiState.selectedParticipants
-                        .map { it.phone.replace(NON_DIGITS, "").takeLast(10) }
+                        .mapNotNull { it.phone?.replace(NON_DIGITS, "")?.takeLast(10) }
                         .toSet()
                 }
 

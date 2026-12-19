@@ -130,7 +130,7 @@ class NotificacaoServiceTest {
             valorSugerido = "R$ 80",
             participantesEntrada = listOf(
                 "Ana" to "(11) 99999-0001",
-                "Bruno" to "(11) 99999-0002",
+                "Bruno" to null,
                 "Carla" to "(11) 99999-0003"
             )
         )
@@ -138,6 +138,7 @@ class NotificacaoServiceTest {
         assertEquals(0, chamadasClient)
         assertEquals("Natal da Família", preparado.nomeEvento)
         assertEquals(3, preparado.convites.size)
+        assertEquals(null, preparado.convites.first { it.nomeParticipante == "Bruno" }.telefoneE164)
 
         val sorteados = preparado.convites.map { convite ->
             val token = convite.linkRevelacao.substringAfterLast("/")
