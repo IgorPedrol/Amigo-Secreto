@@ -74,13 +74,6 @@ class DrawViewModel(
         _uiState.update { it.copy(searchQuery = value) }
     }
 
-    fun onApiBaseUrlChange(value: String) {
-        val cleaned = value.trim().trimEnd('/')
-        if (cleaned.isNotBlank()) {
-            _uiState.update { it.copy(apiBaseUrl = cleaned, errorMessage = null) }
-        }
-    }
-
     fun onContactsPermissionResult(granted: Boolean) {
         _uiState.update { it.copy(hasContactsPermission = granted) }
         if (granted) {

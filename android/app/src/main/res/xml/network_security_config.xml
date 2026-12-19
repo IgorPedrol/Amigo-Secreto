@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Permite HTTP apenas em desenvolvimento local (emulador 10.0.2.2 e rede Wi-Fi local).
-         Para produção com HTTPS, o tráfego usa TLS padrão do Android. -->
-    <base-config cleartextTrafficPermitted="true" />
+    <!-- Exige HTTPS em todas as requisições (padrão de segurança para Google Play Store). -->
+    <base-config cleartextTrafficPermitted="false" />
 </network-security-config>

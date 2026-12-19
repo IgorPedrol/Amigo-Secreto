@@ -15,8 +15,8 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
-        // Emulador Android acessa o localhost do PC via 10.0.2.2
-        buildConfigField("String", "DEFAULT_API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+        // URL HTTPS de produção da API stateless no Render
+        buildConfigField("String", "DEFAULT_API_BASE_URL", "\"https://amigo-secreto-api-crno.onrender.com/\"")
     }
 
     buildTypes {

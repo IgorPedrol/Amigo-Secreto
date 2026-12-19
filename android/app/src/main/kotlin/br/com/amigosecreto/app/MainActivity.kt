@@ -51,7 +51,6 @@ class MainActivity : ComponentActivity() {
                             onEventNameChange = viewModel::onEventNameChange,
                             onSuggestedBudgetChange = viewModel::onSuggestedBudgetChange,
                             onSearchQueryChange = viewModel::onSearchQueryChange,
-                            onApiBaseUrlChange = viewModel::onApiBaseUrlChange,
                             onPermissionResult = viewModel::onContactsPermissionResult,
                             onToggleContact = viewModel::toggleContact,
                             onAddManualParticipant = viewModel::addManualParticipant,
