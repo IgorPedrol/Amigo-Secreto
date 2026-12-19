@@ -21,7 +21,9 @@ class SorteioController(
         val preparado = notificacaoService.prepararSorteio(
             nomeEvento = request.nomeEvento,
             valorSugerido = request.valorSugerido,
-            participantesEntrada = request.participantes.map { it.nome to it.telefone }
+            participantesEntrada = request.participantes.map { it.nome to it.telefone },
+            codigoPais = request.codigoPais,
+            exclusoesMutuas = request.exclusoes.map { it.participanteA to it.participanteB }
         )
         return ResponseEntity.ok(SorteioPreparadoResponse.from(preparado))
     }

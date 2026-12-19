@@ -37,9 +37,11 @@ class NotificacaoService(
     fun prepararSorteio(
         nomeEvento: String,
         valorSugerido: String?,
-        participantesEntrada: List<Pair<String, String?>>
+        participantesEntrada: List<Pair<String, String?>>,
+        codigoPais: String? = null,
+        exclusoesMutuas: List<Pair<Int, Int>> = emptyList()
     ): SorteioPreparado {
-        val convites = gerarConvites(nomeEvento, valorSugerido, participantesEntrada)
+        val convites = gerarConvites(nomeEvento, valorSugerido, participantesEntrada, codigoPais, exclusoesMutuas)
         logger.info("Sorteio preparado em memória para {} participante(s).", convites.size)
         return SorteioPreparado(
             nomeEvento = nomeEvento.trim(),
@@ -50,9 +52,11 @@ class NotificacaoService(
     fun sortearEEnviar(
         nomeEvento: String,
         valorSugerido: String?,
-        participantesEntrada: List<Pair<String, String?>>
+        participantesEntrada: List<Pair<String, String?>>,
+        codigoPais: String? = null,
+        exclusoesMutuas: List<Pair<Int, Int>> = emptyList()
     ): ResumoEnvio {
-        val convites = gerarConvites(nomeEvento, valorSugerido, participantesEntrada)
+        val convites = gerarConvites(nomeEvento, valorSugerido, participantesEntrada, codigoPais, exclusoesMutuas)
         var sucessos = 0
         val falhas = mutableListOf<ResultadoEnvio.Falha>()
 
@@ -108,13 +112,15 @@ class NotificacaoService(
     private fun gerarConvites(
         nomeEvento: String,
         valorSugerido: String?,
-        participantesEntrada: List<Pair<String, String?>>
+        participantesEntrada: List<Pair<String, String?>>,
+        codigoPais: String?,
+        exclusoesMutuas: List<Pair<Int, Int>>
     ): List<ConvitePreparado> {
         val participantes = participantesEntrada.map { (nome, telefoneBruto) ->
             val telefoneNormalizado = telefoneBruto
                 ?.trim()
                 ?.takeIf { it.isNotBlank() }
-                ?.let { telefoneNormalizador.normalizar(it) }
+                ?.let { telefoneNormalizador.normalizar(it, codigoPais) }
 
             Participante(
                 nome = nome.trim(),
@@ -122,7 +128,7 @@ class NotificacaoService(
             )
         }
 
-        val pares = sorteioService.sortear(participantes)
+        val pares = sorteioService.sortear(participantes, exclusoesMutuas)
         val expiraEm = clock.instant()
             .plus(properties.reveal.expirationDays, ChronoUnit.DAYS)
             .epochSecond

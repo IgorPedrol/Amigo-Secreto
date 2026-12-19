@@ -58,4 +58,34 @@ class SorteioServiceTest {
             service.sortear(duplicados)
         }
     }
+
+    @Test
+    fun `deve respeitar exclusoes mutuas em 1000 iteracoes sem violar nenhuma regra`() {
+        // Ana(0) ⇄ Bruno(1) e Carla(2) ⇄ Diego(3) não podem se tirar mutuamente
+        val exclusoes = listOf(0 to 1, 2 to 3)
+
+        repeat(1_000) {
+            val pares = service.sortear(grupo, exclusoes)
+
+            assertEquals(grupo.size, pares.size)
+            assertEquals(grupo.toSet(), pares.map { it.doador }.toSet())
+            assertEquals(grupo.toSet(), pares.map { it.sorteado }.toSet())
+
+            pares.forEach { par ->
+                assertNotEquals(par.doador, par.sorteado)
+                val nomes = setOf(par.doador.nome, par.sorteado.nome)
+                assertNotEquals(setOf("Ana", "Bruno"), nomes)
+                assertNotEquals(setOf("Carla", "Diego"), nomes)
+            }
+        }
+    }
+
+    @Test
+    fun `deve lancar ValidacaoException quando exclusoes tornam o sorteio matematicamente impossivel`() {
+        val trio = grupo.take(3) // Ana(0), Bruno(1), Carla(2)
+        // Se Ana ⇄ Bruno não podem se tirar, ambos só poderiam tirar Carla -> impossível!
+        assertThrows<ValidacaoException> {
+            service.sortear(trio, listOf(0 to 1))
+        }
+    }
 }

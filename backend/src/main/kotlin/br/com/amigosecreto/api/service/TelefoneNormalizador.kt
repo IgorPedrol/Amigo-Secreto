@@ -1,44 +1,56 @@
 package br.com.amigosecreto.api.service
 
 import br.com.amigosecreto.api.exception.ValidacaoException
+import com.google.i18n.phonenumbers.NumberParseException
+import com.google.i18n.phonenumbers.PhoneNumberUtil
 import org.springframework.stereotype.Component
 
 /**
- * Normaliza números de telefone para o padrão E.164 (somente dígitos, ex: 5511999999999)
- * esperado pela Evolution API e pelo WhatsApp.
+ * Normaliza números de telefone de qualquer país para o padrão internacional E.164
+ * (somente dígitos, ex: 5511999999999, 14155552671, 351912345678) usando Google libphonenumber.
  */
 @Component
 class TelefoneNormalizador {
 
+    private val phoneUtil: PhoneNumberUtil = PhoneNumberUtil.getInstance()
+
     companion object {
-        private const val DDI_BRASIL = "55"
-        private val APENAS_DIGITOS = Regex("\\D")
+        const val REGIAO_PADRAO = "BR"
     }
 
-    fun normalizar(telefoneBruto: String): String {
-        var digitos = telefoneBruto.replace(APENAS_DIGITOS, "")
+    fun normalizar(telefoneBruto: String, codigoPais: String? = null): String {
+        val regiao = resolverRegiao(codigoPais)
+        val entrada = telefoneBruto.trim()
 
-        // Remove zero à esquerda de discagem local (ex: 011999998888 -> 11999998888)
-        if (digitos.startsWith("0") && digitos.length in 11..12) {
-            digitos = digitos.substring(1)
-        }
-
-        // Adiciona DDI do Brasil (55) para números com DDD local (10 ou 11 dígitos)
-        if (digitos.length in 10..11) {
-            digitos = DDI_BRASIL + digitos
-        }
-
-        if (digitos.length !in 12..15) {
+        val parsed = try {
+            phoneUtil.parse(entrada, regiao)
+        } catch (_: NumberParseException) {
             throw ValidacaoException(
-                "Número de telefone inválido. Informe DDD + número (ex: 11 99999-9999) ou com DDI."
+                "Número de telefone inválido. Verifique o código do país/DDD e o número informado."
             )
         }
 
-        return digitos
+        if (!phoneUtil.isPossibleNumber(parsed) || !phoneUtil.isValidNumber(parsed)) {
+            throw ValidacaoException(
+                "Número de telefone inválido para a região $regiao. Inclua o código do país (ex: +55, +1, +351) se for internacional."
+            )
+        }
+
+        return phoneUtil.format(parsed, PhoneNumberUtil.PhoneNumberFormat.E164)
+            .removePrefix("+")
     }
 
     fun mascarar(telefoneE164: String): String {
         if (telefoneE164.length <= 4) return "****"
         return "****${telefoneE164.takeLast(4)}"
+    }
+
+    private fun resolverRegiao(codigoPais: String?): String {
+        val limpo = codigoPais?.trim()?.uppercase()
+        return if (!limpo.isNullOrBlank() && limpo.length == 2 && phoneUtil.supportedRegions.contains(limpo)) {
+            limpo
+        } else {
+            REGIAO_PADRAO
+        }
     }
 }

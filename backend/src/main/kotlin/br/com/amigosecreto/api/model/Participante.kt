@@ -12,7 +12,7 @@ data class Participante(
     init {
         require(nome.isNotBlank()) { "O nome do participante não pode estar em branco." }
         if (telefoneE164 != null) {
-            require(telefoneE164.matches(Regex("^\\d{10,15}$"))) {
+            require(telefoneE164.matches(Regex("^\\d{7,15}$"))) {
                 "O telefone deve estar normalizado apenas com dígitos no padrão E.164 (sem '+')."
             }
         }

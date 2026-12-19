@@ -32,7 +32,9 @@ class SorteioDisparoController(
         val resumo = notificacaoService.sortearEEnviar(
             nomeEvento = request.nomeEvento,
             valorSugerido = request.valorSugerido,
-            participantesEntrada = request.participantes.map { it.nome to it.telefone }
+            participantesEntrada = request.participantes.map { it.nome to it.telefone },
+            codigoPais = request.codigoPais,
+            exclusoesMutuas = request.exclusoes.map { it.participanteA to it.participanteB }
         )
 
         val status = if (resumo.teveFalhaParcial) HttpStatus.MULTI_STATUS else HttpStatus.OK
