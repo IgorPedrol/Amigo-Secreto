@@ -30,7 +30,7 @@ App Android Nativo · API REST Stateless · Página Natalina de Revelação
 
 ## 🎬 Demonstração
 
-https://github.com/user-attachments/assets/ccbab3e8-795c-4f69-b1c7-2c95495ad54d
+https://github.com/user-attachments/assets/30be9200-1b77-47b3-83b8-b2a0f6a2e231
 
 ---
 
