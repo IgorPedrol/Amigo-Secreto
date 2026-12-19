@@ -8,6 +8,8 @@ spring:
 
 server:
   port: ${PORT:8080}
+  # Lê o IP real do cliente enviado pelo proxy reverso do Render (X-Forwarded-For)
+  forward-headers-strategy: framework
 
 management:
   endpoints:
@@ -26,6 +28,11 @@ amigo-secreto:
   sorteio:
     min-participantes: 3
     max-participantes: 100
+  security:
+    max-payload-bytes: 65536
+    rate-limit-preparar-por-minuto: ${RATE_LIMIT_PREPARAR_PER_MIN:10}
+    rate-limit-revelar-por-minuto: ${RATE_LIMIT_REVELAR_PER_MIN:30}
+    rate-limit-padrao-por-minuto: ${RATE_LIMIT_DEFAULT_PER_MIN:20}
   whatsapp:
     provider: ${WHATSAPP_PROVIDER:console}
     delay-min-ms: ${WHATSAPP_DELAY_MIN_MS:1500}
