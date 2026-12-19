@@ -2,11 +2,13 @@ package br.com.amigosecreto.api.service
 
 import br.com.amigosecreto.api.client.WhatsAppClient
 import br.com.amigosecreto.api.config.AmigoSecretoProperties
+import br.com.amigosecreto.api.model.ConvitePreparado
 import br.com.amigosecreto.api.model.EstiloMeia
 import br.com.amigosecreto.api.model.Participante
 import br.com.amigosecreto.api.model.PayloadRevelacao
 import br.com.amigosecreto.api.model.ResultadoEnvio
 import br.com.amigosecreto.api.model.ResumoEnvio
+import br.com.amigosecreto.api.model.SorteioPreparado
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import java.security.SecureRandom
@@ -15,11 +17,9 @@ import java.time.temporal.ChronoUnit
 
 /**
  * Orquestra o fluxo completo de sorteio stateless:
- * 1. Normaliza telefones e monta participantes em memória
- * 2. Executa o sorteio (Algoritmo de Sattolo)
- * 3. Criptografa cada resultado em um link stateless (AES-256-GCM)
- * 4. Dispara mensagens via WhatsAppClient com intervalo anti-spam
- * 5. Retorna apenas resumo operacional (sem spoilers) + fallback criptografado para falhas
+ * - [prepararSorteio]: gera os convites criptografados Base62 v3 em RAM sem enviar,
+ *   permitindo envio instantâneo via Fila Relâmpago pelo WhatsApp do organizador (Play Store).
+ * - [sortearEEnviar]: gera os convites e dispara via [WhatsAppClient] com intervalo anti-spam.
  */
 @Service
 class NotificacaoService(
@@ -34,11 +34,69 @@ class NotificacaoService(
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
+    fun prepararSorteio(
+        nomeEvento: String,
+        valorSugerido: String?,
+        participantesEntrada: List<Pair<String, String>>
+    ): SorteioPreparado {
+        val convites = gerarConvites(nomeEvento, valorSugerido, participantesEntrada)
+        logger.info("Sorteio preparado em memória para {} participante(s).", convites.size)
+        return SorteioPreparado(
+            nomeEvento = nomeEvento.trim(),
+            convites = convites
+        )
+    }
+
     fun sortearEEnviar(
         nomeEvento: String,
         valorSugerido: String?,
         participantesEntrada: List<Pair<String, String>>
     ): ResumoEnvio {
+        val convites = gerarConvites(nomeEvento, valorSugerido, participantesEntrada)
+        var sucessos = 0
+        val falhas = mutableListOf<ResultadoEnvio.Falha>()
+
+        logger.info("Iniciando disparo de {} convites de amigo secreto.", convites.size)
+
+        convites.forEachIndexed { index, convite ->
+            if (index > 0) {
+                aguardarIntervaloAntiSpam()
+            }
+
+            try {
+                whatsAppClient.enviarMensagem(convite.telefoneE164, convite.mensagemWhatsApp)
+                sucessos++
+            } catch (ex: Exception) {
+                logger.warn(
+                    "Falha ao enviar convite para destino {}: {}",
+                    convite.telefoneMascarado,
+                    ex.javaClass.simpleName
+                )
+                falhas.add(
+                    ResultadoEnvio.Falha(
+                        nomeParticipante = convite.nomeParticipante,
+                        telefoneMascarado = convite.telefoneMascarado,
+                        motivo = ex.message ?: "Falha ao enviar mensagem pelo WhatsApp.",
+                        linkFallback = convite.linkRevelacao
+                    )
+                )
+            }
+        }
+
+        logger.info("Disparo concluído: {} sucesso(s), {} falha(s).", sucessos, falhas.size)
+
+        return ResumoEnvio(
+            totalParticipantes = convites.size,
+            enviadosComSucesso = sucessos,
+            falhas = falhas
+        )
+    }
+
+    private fun gerarConvites(
+        nomeEvento: String,
+        valorSugerido: String?,
+        participantesEntrada: List<Pair<String, String>>
+    ): List<ConvitePreparado> {
         val participantes = participantesEntrada.map { (nome, telefoneBruto) ->
             Participante(
                 nome = nome.trim(),
@@ -52,64 +110,37 @@ class NotificacaoService(
             .epochSecond
 
         val baseUrl = normalizarBaseUrl(properties.reveal.baseUrl)
-        var sucessos = 0
-        val falhas = mutableListOf<ResultadoEnvio.Falha>()
+        val eventoLimpo = nomeEvento.trim()
+        val valorLimpo = valorSugerido?.trim()?.takeIf { it.isNotBlank() }
+        val estilos = EstiloMeia.entries
 
-        logger.info("Iniciando disparo de {} convites de amigo secreto.", pares.size)
-
-        pares.forEachIndexed { index, par ->
-            if (index > 0) {
-                aguardarIntervaloAntiSpam()
-            }
-
+        return pares.map { par ->
             val payload = PayloadRevelacao(
                 participante = par.doador.nome,
                 amigoSecreto = par.sorteado.nome,
-                nomeEvento = nomeEvento.trim(),
-                valorSugerido = valorSugerido?.trim()?.takeIf { it.isNotBlank() },
+                nomeEvento = eventoLimpo,
+                valorSugerido = valorLimpo,
                 expiraEmEpochSeconds = expiraEm
             )
 
-            val estilos = EstiloMeia.entries
             val estiloMeia = estilos[secureRandom.nextInt(estilos.size)]
             val token = criptografiaService.criptografar(payload, estiloMeia)
             val linkRevelacao = "$baseUrl/$token"
             val mensagem = montarMensagem(
                 nomeParticipante = par.doador.nome,
-                nomeEvento = nomeEvento.trim(),
-                valorSugerido = payload.valorSugerido,
+                nomeEvento = eventoLimpo,
+                valorSugerido = valorLimpo,
                 linkRevelacao = linkRevelacao
             )
 
-            val telefoneMascarado = telefoneNormalizador.mascarar(par.doador.telefoneE164)
-
-            try {
-                whatsAppClient.enviarMensagem(par.doador.telefoneE164, mensagem)
-                sucessos++
-            } catch (ex: Exception) {
-                logger.warn(
-                    "Falha ao enviar convite para destino {}: {}",
-                    telefoneMascarado,
-                    ex.javaClass.simpleName
-                )
-                falhas.add(
-                    ResultadoEnvio.Falha(
-                        nomeParticipante = par.doador.nome,
-                        telefoneMascarado = telefoneMascarado,
-                        motivo = ex.message ?: "Falha ao enviar mensagem pelo WhatsApp.",
-                        linkFallback = linkRevelacao
-                    )
-                )
-            }
+            ConvitePreparado(
+                nomeParticipante = par.doador.nome,
+                telefoneE164 = par.doador.telefoneE164,
+                telefoneMascarado = telefoneNormalizador.mascarar(par.doador.telefoneE164),
+                linkRevelacao = linkRevelacao,
+                mensagemWhatsApp = mensagem
+            )
         }
-
-        logger.info("Disparo concluído: {} sucesso(s), {} falha(s).", sucessos, falhas.size)
-
-        return ResumoEnvio(
-            totalParticipantes = pares.size,
-            enviadosComSucesso = sucessos,
-            falhas = falhas
-        )
     }
 
     private fun montarMensagem(

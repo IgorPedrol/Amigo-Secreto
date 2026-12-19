@@ -1,5 +1,6 @@
 package br.com.amigosecreto.api.controller
 
+import br.com.amigosecreto.api.dto.SorteioPreparadoResponse
 import br.com.amigosecreto.api.dto.SorteioRequest
 import br.com.amigosecreto.api.dto.SorteioResponse
 import br.com.amigosecreto.api.service.NotificacaoService
@@ -16,6 +17,16 @@ import org.springframework.web.bind.annotation.RestController
 class SorteioController(
     private val notificacaoService: NotificacaoService
 ) {
+
+    @PostMapping("/preparar")
+    fun prepararSorteio(@Valid @RequestBody request: SorteioRequest): ResponseEntity<SorteioPreparadoResponse> {
+        val preparado = notificacaoService.prepararSorteio(
+            nomeEvento = request.nomeEvento,
+            valorSugerido = request.valorSugerido,
+            participantesEntrada = request.participantes.map { it.nome to it.telefone }
+        )
+        return ResponseEntity.ok(SorteioPreparadoResponse.from(preparado))
+    }
 
     @PostMapping
     fun realizarSorteio(@Valid @RequestBody request: SorteioRequest): ResponseEntity<SorteioResponse> {

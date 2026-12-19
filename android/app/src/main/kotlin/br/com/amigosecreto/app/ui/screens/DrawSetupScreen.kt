@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -43,7 +42,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -74,7 +72,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import br.com.amigosecreto.app.domain.model.ContactItem
 import br.com.amigosecreto.app.domain.model.Participant
-import br.com.amigosecreto.app.ui.components.ApiUrlDialog
 import br.com.amigosecreto.app.ui.components.EditParticipantNameDialog
 import br.com.amigosecreto.app.ui.components.ManualParticipantDialog
 import br.com.amigosecreto.app.ui.viewmodel.DrawUiState
@@ -88,7 +85,6 @@ fun DrawSetupScreen(
     onEventNameChange: (String) -> Unit,
     onSuggestedBudgetChange: (String) -> Unit,
     onSearchQueryChange: (String) -> Unit,
-    onApiBaseUrlChange: (String) -> Unit,
     onPermissionResult: (Boolean) -> Unit,
     onToggleContact: (ContactItem) -> Unit,
     onAddManualParticipant: (String, String) -> Boolean,
@@ -100,7 +96,6 @@ fun DrawSetupScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var showManualDialog by remember { mutableStateOf(false) }
-    var showApiDialog by remember { mutableStateOf(false) }
     var editingParticipant by remember { mutableStateOf<Participant?>(null) }
     var contactMissingDdd by remember { mutableStateOf<ContactItem?>(null) }
 
@@ -136,11 +131,6 @@ fun DrawSetupScreen(
                         fontWeight = FontWeight.Bold
                     )
                 },
-                actions = {
-                    IconButton(onClick = { showApiDialog = true }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Configurar URL da API")
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                     titleContentColor = MaterialTheme.colorScheme.onBackground
@@ -174,14 +164,14 @@ fun DrawSetupScreen(
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                             Spacer(Modifier.width(12.dp))
-                            Text("Sorteando e enviando...")
+                            Text("Preparando sorteio...")
                         } else {
                             Icon(Icons.Default.CardGiftcard, contentDescription = null)
                             Spacer(Modifier.width(10.dp))
                             val label = if (count < DrawUiState.MIN_PARTICIPANTS) {
                                 "Selecione pelo menos ${DrawUiState.MIN_PARTICIPANTS} ($count/${DrawUiState.MIN_PARTICIPANTS})"
                             } else {
-                                "Sortear e Enviar ($count pessoas)"
+                                "Sortear e Preparar Envios ($count)"
                             }
                             Text(label, fontWeight = FontWeight.Bold)
                         }
@@ -389,14 +379,6 @@ fun DrawSetupScreen(
         ManualParticipantDialog(
             onDismiss = { showManualDialog = false },
             onConfirm = onAddManualParticipant
-        )
-    }
-
-    if (showApiDialog) {
-        ApiUrlDialog(
-            currentUrl = uiState.apiBaseUrl,
-            onDismiss = { showApiDialog = false },
-            onSave = onApiBaseUrlChange
         )
     }
 

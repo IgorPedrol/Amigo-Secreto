@@ -80,48 +80,6 @@ fun ManualParticipantDialog(
 }
 
 @Composable
-fun ApiUrlDialog(
-    currentUrl: String,
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit
-) {
-    var url by remember(currentUrl) { mutableStateOf(currentUrl) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Servidor da API") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Informe a URL do seu back-end Spring Boot (ex: http://10.0.2.2:8080 no emulador ou http://192.168.0.10:8080 no Wi-Fi).")
-                OutlinedTextField(
-                    value = url,
-                    onValueChange = { url = it },
-                    label = { Text("URL Base") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onSave(url)
-                    onDismiss()
-                }
-            ) {
-                Text("Salvar")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
-            }
-        }
-    )
-}
-
-@Composable
 fun EditParticipantNameDialog(
     currentName: String,
     phone: String,

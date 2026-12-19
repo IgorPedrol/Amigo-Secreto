@@ -109,4 +109,45 @@ class NotificacaoServiceTest {
         assertEquals("Bruno", payloadRevelado.participante)
         assertTrue(payloadRevelado.amigoSecreto in setOf("Ana", "Carla"))
     }
+
+    @Test
+    fun `deve preparar convites criptografados sem disparar WhatsAppClient e sem spoilers`() {
+        var chamadasClient = 0
+        val fakeClient = WhatsAppClient { _, _ -> chamadasClient++ }
+
+        val service = NotificacaoService(
+            sorteioService = sorteioService,
+            criptografiaService = criptografiaService,
+            telefoneNormalizador = telefoneNormalizador,
+            whatsAppClient = fakeClient,
+            properties = properties,
+            clock = clock,
+            secureRandom = SecureRandom()
+        )
+
+        val preparado = service.prepararSorteio(
+            nomeEvento = "Natal da Família",
+            valorSugerido = "R$ 80",
+            participantesEntrada = listOf(
+                "Ana" to "(11) 99999-0001",
+                "Bruno" to "(11) 99999-0002",
+                "Carla" to "(11) 99999-0003"
+            )
+        )
+
+        assertEquals(0, chamadasClient)
+        assertEquals("Natal da Família", preparado.nomeEvento)
+        assertEquals(3, preparado.convites.size)
+
+        val sorteados = preparado.convites.map { convite ->
+            val token = convite.linkRevelacao.substringAfterLast("/")
+            assertTrue(token.matches(Regex("^3[0-5][0-9A-Za-z]+$")))
+            val revelado = criptografiaService.descriptografar(token)
+            assertEquals(convite.nomeParticipante, revelado.participante)
+            assertFalse(convite.mensagemWhatsApp.contains(revelado.amigoSecreto))
+            revelado.amigoSecreto
+        }
+
+        assertEquals(setOf("Ana", "Bruno", "Carla"), sorteados.toSet())
+    }
 }

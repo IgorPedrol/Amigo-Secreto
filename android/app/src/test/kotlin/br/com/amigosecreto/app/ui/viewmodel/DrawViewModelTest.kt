@@ -3,6 +3,8 @@ package br.com.amigosecreto.app.ui.viewmodel
 import br.com.amigosecreto.app.domain.model.ContactItem
 import br.com.amigosecreto.app.domain.model.DrawSummary
 import br.com.amigosecreto.app.domain.model.Participant
+import br.com.amigosecreto.app.domain.model.PreparedDraw
+import br.com.amigosecreto.app.domain.model.PreparedInvite
 import br.com.amigosecreto.app.domain.repository.ContactsRepository
 import br.com.amigosecreto.app.domain.repository.DrawRepository
 import kotlinx.coroutines.Dispatchers
@@ -71,16 +73,14 @@ class DrawViewModelTest {
     }
 
     @Test
-    fun `deve limpar participantes da memoria apos envio com sucesso`() = runTest {
+    fun `deve preparar fila relampago e avancar automaticamente ao voltar do WhatsApp`() = runTest {
+        val convites = listOf(
+            PreparedInvite("Ana", "5511999990001", "****0001", "https://app/r/30abc", "Oi Ana"),
+            PreparedInvite("Bruno", "5511999990002", "****0002", "https://app/r/31def", "Oi Bruno"),
+            PreparedInvite("Carla", "5511999990003", "****0003", "https://app/r/32ghi", "Oi Carla")
+        )
         val viewModel = criarViewModel(
-            drawResult = Result.success(
-                DrawSummary(
-                    totalParticipants = 3,
-                    sentSuccessfully = 3,
-                    totalFailures = 0,
-                    failures = emptyList()
-                )
-            )
+            prepareResult = Result.success(PreparedDraw("Natal da Família", convites))
         )
 
         viewModel.addManualParticipant("Ana", "11999990001")
@@ -90,9 +90,19 @@ class DrawViewModelTest {
         viewModel.dispatchDraw()
         advanceUntilIdle()
 
-        val state = viewModel.uiState.value
-        assertEquals(3, state.drawSummary?.sentSuccessfully)
-        assertTrue(state.selectedParticipants.isEmpty())
+        val afterPrepare = viewModel.uiState.value
+        assertTrue(afterPrepare.selectedParticipants.isEmpty())
+        assertEquals("Ana", afterPrepare.preparedDraw?.nextUnsent?.participantName)
+        assertEquals(0, afterPrepare.preparedDraw?.sentCount)
+
+        // Simula abrir WhatsApp para Ana e voltar ao app
+        viewModel.onOpenWhatsAppForInvite("5511999990001")
+        viewModel.onResumeFromWhatsApp()
+
+        val afterFirstSend = viewModel.uiState.value.preparedDraw!!
+        assertEquals(1, afterFirstSend.sentCount)
+        assertEquals("Bruno", afterFirstSend.nextUnsent?.participantName)
+        assertFalse(afterFirstSend.allSent)
     }
 
     @Test
@@ -130,12 +140,20 @@ class DrawViewModelTest {
     private fun criarViewModel(
         contacts: List<ContactItem> = emptyList(),
         drawResult: Result<DrawSummary> = Result.success(DrawSummary(0, 0, 0, emptyList())),
+        prepareResult: Result<PreparedDraw> = Result.success(PreparedDraw("Natal", emptyList())),
         whatsAppNames: Map<String, String> = emptyMap()
     ): DrawViewModel {
         val fakeContacts = object : ContactsRepository {
             override suspend fun loadPhoneContacts(): List<ContactItem> = contacts
         }
         val fakeDraw = object : DrawRepository {
+            override suspend fun prepareDraw(
+                apiBaseUrl: String,
+                eventName: String,
+                suggestedBudget: String?,
+                participants: List<Participant>
+            ): Result<PreparedDraw> = prepareResult
+
             override suspend fun dispatchDraw(
                 apiBaseUrl: String,
                 eventName: String,

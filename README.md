@@ -27,7 +27,7 @@ AmigoSecreto/
   - Expiração embutida e validação criptográfica contra adulteração (qualquer caractere alterado invalida o convite).
 - **Respostas de Erro Padronizadas:** **RFC 7807 (`ProblemDetail`)** sem vazamento de dados pessoais ou *stack traces*.
 - **Strategy Pattern no envio de mensagens:** desacoplamento via interface `WhatsAppClient` (`ConsoleWhatsAppClient` para testes locais e `EvolutionWhatsAppClient` para integração).
-- **App Android Nativo (preparado para Google Play Store):** leitura nativa da agenda via `ContactsContract`, inferência em memória do DDD mais frequente para contatos sem DDD, máscara `R$` no valor sugerido, edição rápida de nomes e tela de resumo sem spoilers com reenvio seguro para falhas parciais (`207 Multi-Status`).
+- **App Android Nativo (preparado para Google Play Store):** leitura nativa da agenda via `ContactsContract`, inferência em memória do DDD mais frequente para contatos sem DDD, máscara `R$` no valor sugerido, edição rápida de nomes e **Fila Relâmpago de envio via WhatsApp** (abre cada conversa pronta via `POST /api/v1/sorteios/preparar`, marca automaticamente como enviado ao voltar via `ON_RESUME` e avança para o próximo participante com custo R$ 0 e zero spoilers no texto).
 
 ## Stack Tecnológica
 

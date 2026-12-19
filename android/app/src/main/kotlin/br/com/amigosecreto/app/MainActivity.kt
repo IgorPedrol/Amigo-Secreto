@@ -8,7 +8,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import br.com.amigosecreto.app.ui.screens.DrawResultScreen
+import br.com.amigosecreto.app.ui.screens.DrawDeliveryQueueScreen
 import br.com.amigosecreto.app.ui.screens.DrawSetupScreen
 import br.com.amigosecreto.app.ui.theme.AmigoSecretoTheme
 import br.com.amigosecreto.app.ui.viewmodel.DrawViewModel
@@ -33,12 +33,16 @@ class MainActivity : ComponentActivity() {
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
                 AnimatedContent(
-                    targetState = uiState.drawSummary,
+                    targetState = uiState.preparedDraw != null,
                     label = "screen-transition"
-                ) { summary ->
-                    if (summary != null) {
-                        DrawResultScreen(
-                            summary = summary,
+                ) { isInQueue ->
+                    val preparedDraw = uiState.preparedDraw
+                    if (isInQueue && preparedDraw != null) {
+                        DrawDeliveryQueueScreen(
+                            preparedDraw = preparedDraw,
+                            onOpenWhatsApp = viewModel::onOpenWhatsAppForInvite,
+                            onResumeFromWhatsApp = viewModel::onResumeFromWhatsApp,
+                            onToggleSent = viewModel::toggleInviteSent,
                             onStartNewDraw = viewModel::startNewDraw
                         )
                     } else {
@@ -47,7 +51,6 @@ class MainActivity : ComponentActivity() {
                             onEventNameChange = viewModel::onEventNameChange,
                             onSuggestedBudgetChange = viewModel::onSuggestedBudgetChange,
                             onSearchQueryChange = viewModel::onSearchQueryChange,
-                            onApiBaseUrlChange = viewModel::onApiBaseUrlChange,
                             onPermissionResult = viewModel::onContactsPermissionResult,
                             onToggleContact = viewModel::toggleContact,
                             onAddManualParticipant = viewModel::addManualParticipant,
