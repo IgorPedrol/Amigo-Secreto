@@ -12,8 +12,20 @@ data class AmigoSecretoProperties(
     val reveal: RevealProperties = RevealProperties(),
     val sorteio: SorteioProperties = SorteioProperties(),
     val whatsapp: WhatsAppProperties = WhatsAppProperties(),
-    val cors: CorsProperties = CorsProperties()
+    val cors: CorsProperties = CorsProperties(),
+    val security: SecurityProperties = SecurityProperties()
 ) {
+    data class SecurityProperties(
+        @field:Min(1024)
+        val maxPayloadBytes: Long = 65_536,
+        @field:Min(1)
+        val rateLimitPrepararPorMinuto: Int = 10,
+        @field:Min(1)
+        val rateLimitRevelarPorMinuto: Int = 30,
+        @field:Min(1)
+        val rateLimitPadraoPorMinuto: Int = 20
+    )
+
     data class CorsProperties(
         val allowedOrigins: List<String> = listOf("http://localhost:5173")
     )

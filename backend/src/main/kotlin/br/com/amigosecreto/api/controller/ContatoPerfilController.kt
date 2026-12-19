@@ -5,6 +5,7 @@ import br.com.amigosecreto.api.dto.ContatoPerfilRequest
 import br.com.amigosecreto.api.dto.ContatoPerfilResponse
 import br.com.amigosecreto.api.service.TelefoneNormalizador
 import jakarta.validation.Valid
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -13,6 +14,10 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/v1/contatos")
+@ConditionalOnProperty(
+    name = ["amigo-secreto.whatsapp.provider"],
+    havingValue = "evolution"
+)
 class ContatoPerfilController(
     private val telefoneNormalizador: TelefoneNormalizador,
     private val whatsAppClient: WhatsAppClient
