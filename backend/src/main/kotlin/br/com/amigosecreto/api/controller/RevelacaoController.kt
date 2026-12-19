@@ -4,6 +4,7 @@ import br.com.amigosecreto.api.dto.RevelacaoRequest
 import br.com.amigosecreto.api.dto.RevelacaoResponse
 import br.com.amigosecreto.api.service.CriptografiaService
 import jakarta.validation.Valid
+import org.springframework.http.CacheControl
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -19,6 +20,8 @@ class RevelacaoController(
     @PostMapping
     fun revelar(@Valid @RequestBody request: RevelacaoRequest): ResponseEntity<RevelacaoResponse> {
         val payload = criptografiaService.descriptografar(request.token)
-        return ResponseEntity.ok(RevelacaoResponse.from(payload))
+        return ResponseEntity.ok()
+            .cacheControl(CacheControl.noStore())
+            .body(RevelacaoResponse.from(payload))
     }
 }

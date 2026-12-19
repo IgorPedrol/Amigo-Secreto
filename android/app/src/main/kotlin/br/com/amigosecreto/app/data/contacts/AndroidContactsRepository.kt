@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.provider.ContactsContract
 import br.com.amigosecreto.app.domain.model.ContactItem
 import br.com.amigosecreto.app.domain.repository.ContactsRepository
+import br.com.amigosecreto.app.domain.util.PhoneKeyUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -14,10 +15,6 @@ import kotlinx.coroutines.withContext
 class AndroidContactsRepository(
     private val contentResolver: ContentResolver
 ) : ContactsRepository {
-
-    companion object {
-        private val NON_DIGITS = Regex("\\D")
-    }
 
     override suspend fun loadPhoneContacts(): List<ContactItem> = withContext(Dispatchers.IO) {
         val projection = arrayOf(
@@ -44,11 +41,11 @@ class AndroidContactsRepository(
                 val id = cursor.getString(idIdx) ?: continue
                 val name = cursor.getString(nameIdx)?.trim().orEmpty()
                 val rawPhone = cursor.getString(numberIdx)?.trim().orEmpty()
-                val digits = rawPhone.replace(NON_DIGITS, "")
+                val digits = PhoneKeyUtils.digitsOnly(rawPhone)
 
                 if (name.isBlank() || digits.length < 8) continue
 
-                val key = digits.takeLast(minOf(digits.length, 10))
+                val key = PhoneKeyUtils.comparisonKey(rawPhone) ?: continue
                 if (!uniqueByPhone.containsKey(key)) {
                     uniqueByPhone[key] = ContactItem(
                         id = id,

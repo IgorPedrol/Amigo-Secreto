@@ -73,11 +73,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import br.com.amigosecreto.app.domain.model.ContactItem
 import br.com.amigosecreto.app.domain.model.Participant
+import br.com.amigosecreto.app.domain.util.PhoneKeyUtils
 import br.com.amigosecreto.app.ui.components.EditParticipantNameDialog
 import br.com.amigosecreto.app.ui.components.ManualParticipantDialog
 import br.com.amigosecreto.app.ui.viewmodel.DrawUiState
-
-private val NON_DIGITS = Regex("\\D")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -356,7 +355,7 @@ fun DrawSetupScreen(
             } else {
                 val selectedKeys = remember(uiState.selectedParticipants) {
                     uiState.selectedParticipants
-                        .mapNotNull { it.phone?.replace(NON_DIGITS, "")?.takeLast(10) }
+                        .mapNotNull { PhoneKeyUtils.comparisonKey(it.phone) }
                         .toSet()
                 }
 
@@ -366,7 +365,8 @@ fun DrawSetupScreen(
                 ) {
                     items(uiState.filteredContacts, key = { it.id }) { contact ->
                         val hasDdd = contact.normalizedDigits.length >= 10
-                        val isSelected = hasDdd && selectedKeys.contains(contact.normalizedDigits.takeLast(10))
+                        val contactKey = PhoneKeyUtils.comparisonKey(contact.normalizedDigits)
+                        val isSelected = hasDdd && contactKey != null && selectedKeys.contains(contactKey)
                         ContactRow(
                             contact = contact,
                             selected = isSelected,

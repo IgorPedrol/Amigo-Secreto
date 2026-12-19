@@ -3,6 +3,7 @@ package br.com.amigosecreto.app.ui.screens
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,10 +42,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +79,11 @@ fun DrawDeliveryQueueScreen(
     onStartNewDraw: () -> Unit
 ) {
     val context = LocalContext.current
+    var showLeaveDialog by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = !preparedDraw.allSent) {
+        showLeaveDialog = true
+    }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         onResumeFromWhatsApp()
@@ -212,6 +223,32 @@ fun DrawDeliveryQueueScreen(
                 }
             }
         }
+    }
+
+    if (showLeaveDialog) {
+        val restantes = preparedDraw.totalCount - preparedDraw.sentCount
+        AlertDialog(
+            onDismissRequest = { showLeaveDialog = false },
+            title = { Text("Sair da fila de envio?") },
+            text = {
+                Text("Ainda faltam $restantes convite(s) para enviar. Como nenhum dado fica salvo, sair agora encerrará este sorteio.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLeaveDialog = false
+                        onStartNewDraw()
+                    }
+                ) {
+                    Text("Sair mesmo assim")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLeaveDialog = false }) {
+                    Text("Continuar enviando")
+                }
+            }
+        )
     }
 }
 

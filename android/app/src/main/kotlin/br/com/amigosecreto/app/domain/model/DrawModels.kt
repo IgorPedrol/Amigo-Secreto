@@ -9,26 +9,8 @@ data class ContactItem(
 
 data class Participant(
     val name: String,
-    val phone: String? = null,
-    val isEditedManually: Boolean = false
+    val phone: String? = null
 )
-
-data class FailedDelivery(
-    val participantName: String,
-    val maskedPhone: String,
-    val reason: String,
-    val fallbackLink: String
-)
-
-data class DrawSummary(
-    val totalParticipants: Int,
-    val sentSuccessfully: Int,
-    val totalFailures: Int,
-    val failures: List<FailedDelivery>
-) {
-    val hasPartialFailure: Boolean
-        get() = failures.isNotEmpty()
-}
 
 data class PreparedInvite(
     val id: String,
