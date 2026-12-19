@@ -101,7 +101,7 @@ fun DrawDeliveryQueueScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
+                    titleContentColor = MaterialTheme.colorScheme.secondary
                 )
             )
         },
@@ -155,7 +155,7 @@ fun DrawDeliveryQueueScreen(
 
             LinearProgressIndicator(
                 progress = { animatedProgress },
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.tertiary,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -340,7 +340,7 @@ private fun InviteQueueRow(
             Icon(
                 imageVector = if (invite.isSent) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                 contentDescription = if (invite.isSent) "Enviado" else "Pendente",
-                tint = if (invite.isSent) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                tint = if (invite.isSent) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Spacer(Modifier.width(4.dp))
@@ -354,7 +354,7 @@ private fun InviteQueueRow(
             Text(
                 text = if (invite.isSent) "${invite.maskedPhone} • Enviado" else "${invite.maskedPhone} • Pendente",
                 style = MaterialTheme.typography.bodySmall,
-                color = if (invite.isSent) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (invite.isSent) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Icon(
