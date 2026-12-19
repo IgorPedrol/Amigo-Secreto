@@ -2,6 +2,10 @@
 
 Aplicativo de sorteio de Amigo Secreto **100% stateless (sem banco de dados)**, desenvolvido com foco em privacidade, custo operacional zero para publicação na **Google Play Store** e experiência natalina sem spoilers.
 
+
+https://github.com/user-attachments/assets/ccbab3e8-795c-4f69-b1c7-2c95495ad54d
+
+
 ## Visão Geral do Monorepo
 
 ```text
@@ -23,7 +27,9 @@ AmigoSecreto/
 ## Destaques de Arquitetura e Segurança
 
 - **Zero Persistência (Privacidade by Design):** nenhum nome, telefone ou resultado de sorteio é gravado em banco de dados, `localStorage`, cookies ou logs do servidor (`Cache-Control: no-store` em `/api/v1/revelar`, telefones mascarados como `****9999`, `allowBackup="false"` no Android e limpeza da RAM após o envio).
-- **Algoritmo de Sattolo ($O(n)$):** garante matematicamente um único ciclo fechado onde nenhum participante tira a si mesmo, sem retentativas.
+- **Algoritmo de Sattolo (*O(n)*):** garante matematicamente um único ciclo fechado onde nenhum participante tira a si mesmo, sem retentativas.
+
+
 - **Tokens Stateless Binários Compactos em Base62 (AES-256-GCM + AAD):**
   - Empacotamento binário v3 codificado em **Base62 estritamente alfanumérico (`0-9A-Za-z`)**, reduzindo o tamanho da URL em ~45% e eliminando `_` e `-` para garantir links 100% clicáveis no WhatsApp do iPhone (iOS) e Android;
   - Prefixo de 2 caracteres autenticado via **AAD (Additional Authenticated Data)** contendo a versão e o estilo aleatório da meia de Natal;
