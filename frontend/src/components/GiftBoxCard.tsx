@@ -4,6 +4,7 @@ import { ChristmasStocking, type StockingThemeId } from './ChristmasStocking';
 
 interface GiftBoxCardProps {
   loading: boolean;
+  slowServer?: boolean;
   wasHidden?: boolean;
   stockingTheme: StockingThemeId;
   onReveal: () => void;
@@ -11,6 +12,7 @@ interface GiftBoxCardProps {
 
 export function GiftBoxCard({
   loading,
+  slowServer = false,
   wasHidden = false,
   stockingTheme,
   onReveal,
@@ -57,7 +59,7 @@ export function GiftBoxCard({
         {loading ? (
           <>
             <Loader2 size={18} className="spin" aria-hidden="true" />
-            <span>Vasculhando a meia...</span>
+            <span>{slowServer ? 'Acordando servidor natalino...' : 'Vasculhando a meia...'}</span>
           </>
         ) : (
           <>

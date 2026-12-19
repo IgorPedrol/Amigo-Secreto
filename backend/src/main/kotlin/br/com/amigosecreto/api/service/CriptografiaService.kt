@@ -5,6 +5,7 @@ import br.com.amigosecreto.api.exception.TokenExpiradoException
 import br.com.amigosecreto.api.exception.TokenInvalidoException
 import br.com.amigosecreto.api.model.EstiloMeia
 import br.com.amigosecreto.api.model.PayloadRevelacao
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import tools.jackson.databind.ObjectMapper
 import java.io.ByteArrayInputStream
@@ -46,9 +47,11 @@ class CriptografiaService(
         private const val VERSAO_V2_MASK = 0xF0
         private const val VERSAO_V2_PREFIX = 0x20
         private const val SEGUNDOS_POR_DIA = 86_400L
+        private const val CHAVE_DEV_PADRAO = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
         private val PADRAO_V3_BASE62 = Regex("^3[0-5][0-9A-Za-z]+$")
     }
 
+    private val logger = LoggerFactory.getLogger(javaClass)
     private val chaveSecreta: SecretKeySpec = inicializarChave(properties.reveal.secretKey)
     private val base64Decoder = Base64.getUrlDecoder()
 
@@ -206,8 +209,13 @@ class CriptografiaService(
     }
 
     private fun inicializarChave(chaveBase64: String): SecretKeySpec {
+        val limpa = chaveBase64.trim()
+        if (limpa == CHAVE_DEV_PADRAO) {
+            logger.warn("REVEAL_SECRET_KEY está usando a chave padrão de desenvolvimento. Defina uma chave exclusiva em produção.")
+        }
+
         val bytes = try {
-            Base64.getDecoder().decode(chaveBase64.trim())
+            Base64.getDecoder().decode(limpa)
         } catch (ex: IllegalArgumentException) {
             throw IllegalStateException("REVEAL_SECRET_KEY deve estar codificada em Base64 válido.", ex)
         }

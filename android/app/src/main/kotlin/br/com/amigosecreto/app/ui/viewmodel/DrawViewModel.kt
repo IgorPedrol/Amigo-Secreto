@@ -7,6 +7,7 @@ import br.com.amigosecreto.app.domain.model.ContactItem
 import br.com.amigosecreto.app.domain.model.Participant
 import br.com.amigosecreto.app.domain.repository.ContactsRepository
 import br.com.amigosecreto.app.domain.repository.DrawRepository
+import br.com.amigosecreto.app.domain.util.PhoneKeyUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,8 +23,6 @@ class DrawViewModel(
     val uiState: StateFlow<DrawUiState> = _uiState.asStateFlow()
 
     companion object {
-        private val NON_DIGITS = Regex("\\D")
-
         fun provideFactory(
             contactsRepository: ContactsRepository,
             drawRepository: DrawRepository
@@ -106,20 +105,17 @@ class DrawViewModel(
     }
 
     fun toggleContact(contact: ContactItem) {
-        var addedPhone: String? = null
-
         _uiState.update { current ->
-            val key = contact.normalizedDigits.takeLast(10)
-            val exists = current.selectedParticipants.any {
-                it.phone.replace(NON_DIGITS, "").takeLast(10) == key
+            val key = PhoneKeyUtils.comparisonKey(contact.normalizedDigits)
+            val exists = key != null && current.selectedParticipants.any {
+                PhoneKeyUtils.comparisonKey(it.phone) == key
             }
 
             val updated = if (exists) {
                 current.selectedParticipants.filterNot {
-                    it.phone.replace(NON_DIGITS, "").takeLast(10) == key
+                    PhoneKeyUtils.comparisonKey(it.phone) == key
                 }
             } else {
-                addedPhone = contact.phoneDisplay
                 current.selectedParticipants + Participant(
                     name = contact.name,
                     phone = contact.phoneDisplay
@@ -127,10 +123,6 @@ class DrawViewModel(
             }
 
             current.copy(selectedParticipants = updated, errorMessage = null)
-        }
-
-        addedPhone?.let { phone ->
-            resolveWhatsAppNameAsync(phone)
         }
     }
 
@@ -141,15 +133,16 @@ class DrawViewModel(
             return false
         }
 
-        val targetKey = participant.phone.replace(NON_DIGITS, "").takeLast(10)
+        val targetKey = PhoneKeyUtils.comparisonKey(participant.phone)
         _uiState.update { current ->
             current.copy(
                 selectedParticipants = current.selectedParticipants.map { item ->
-                    if (item.phone.replace(NON_DIGITS, "").takeLast(10) == targetKey) {
-                        item.copy(name = trimmed, isEditedManually = true)
+                    val matches = if (targetKey != null) {
+                        PhoneKeyUtils.comparisonKey(item.phone) == targetKey
                     } else {
-                        item
+                        item.phone == null && item.name == participant.name
                     }
+                    if (matches) item.copy(name = trimmed) else item
                 },
                 errorMessage = null
             )
@@ -157,41 +150,51 @@ class DrawViewModel(
         return true
     }
 
-    private fun resolveWhatsAppNameAsync(phone: String) {
-        val baseUrl = _uiState.value.apiBaseUrl
-        val targetKey = phone.replace(NON_DIGITS, "").takeLast(10)
-
-        viewModelScope.launch {
-            val whatsAppName = drawRepository.fetchWhatsAppProfileName(baseUrl, phone) ?: return@launch
-
-            _uiState.update { current ->
-                current.copy(
-                    selectedParticipants = current.selectedParticipants.map { item ->
-                        val samePhone = item.phone.replace(NON_DIGITS, "").takeLast(10) == targetKey
-                        if (samePhone && !item.isEditedManually) {
-                            item.copy(name = whatsAppName)
-                        } else {
-                            item
-                        }
-                    }
-                )
-            }
-        }
-    }
-
     fun addManualParticipant(name: String, phone: String): Boolean {
         val trimmedName = name.trim()
-        val digits = phone.replace(NON_DIGITS, "")
-        if (trimmedName.isBlank() || digits.length < 10) {
+        val trimmedPhone = phone.trim()
+
+        if (trimmedName.isBlank()) {
             _uiState.update {
-                it.copy(errorMessage = "Informe um nome válido e telefone com DDD.")
+                it.copy(errorMessage = "Informe o nome do participante.")
             }
             return false
         }
 
-        val key = digits.takeLast(10)
-        val duplicated = _uiState.value.selectedParticipants.any {
-            it.phone.replace(NON_DIGITS, "").takeLast(10) == key
+        if (trimmedPhone.isBlank()) {
+            val duplicatedName = _uiState.value.selectedParticipants.any {
+                it.phone == null && it.name.equals(trimmedName, ignoreCase = true)
+            }
+            if (duplicatedName) {
+                _uiState.update {
+                    it.copy(errorMessage = "Já existe um participante sem número com esse nome. Diferencie (ex: $trimmedName S.).")
+                }
+                return false
+            }
+
+            _uiState.update { current ->
+                current.copy(
+                    selectedParticipants = current.selectedParticipants + Participant(
+                        name = trimmedName,
+                        phone = null
+                    ),
+                    errorMessage = null
+                )
+            }
+            return true
+        }
+
+        val digits = PhoneKeyUtils.digitsOnly(trimmedPhone)
+        if (digits.length < 10) {
+            _uiState.update {
+                it.copy(errorMessage = "Se informar telefone, inclua o DDD (ex: 11 99999-8888) ou deixe vazio.")
+            }
+            return false
+        }
+
+        val key = PhoneKeyUtils.comparisonKey(trimmedPhone)
+        val duplicated = key != null && _uiState.value.selectedParticipants.any {
+            PhoneKeyUtils.comparisonKey(it.phone) == key
         }
         if (duplicated) {
             _uiState.update {
@@ -204,12 +207,11 @@ class DrawViewModel(
             current.copy(
                 selectedParticipants = current.selectedParticipants + Participant(
                     name = trimmedName,
-                    phone = phone.trim()
+                    phone = trimmedPhone
                 ),
                 errorMessage = null
             )
         }
-        resolveWhatsAppNameAsync(phone.trim())
         return true
     }
 
@@ -244,13 +246,12 @@ class DrawViewModel(
 
             result
                 .onSuccess { prepared ->
-                    // Limpa seleção da tela anterior e inicia a Fila Relâmpago em memória
                     _uiState.update {
                         it.copy(
                             isDispatching = false,
                             preparedDraw = prepared,
                             selectedParticipants = emptyList(),
-                            pendingAutoMarkPhone = null
+                            pendingAutoMarkInviteId = null
                         )
                     }
                 }
@@ -265,32 +266,32 @@ class DrawViewModel(
         }
     }
 
-    fun onOpenWhatsAppForInvite(phoneE164: String) {
-        _uiState.update { it.copy(pendingAutoMarkPhone = phoneE164) }
+    fun onOpenWhatsAppForInvite(inviteId: String) {
+        _uiState.update { it.copy(pendingAutoMarkInviteId = inviteId) }
     }
 
     fun onResumeFromWhatsApp() {
-        val pendingPhone = _uiState.value.pendingAutoMarkPhone ?: return
+        val pendingId = _uiState.value.pendingAutoMarkInviteId ?: return
         _uiState.update { current ->
-            val draw = current.preparedDraw ?: return@update current.copy(pendingAutoMarkPhone = null)
+            val draw = current.preparedDraw ?: return@update current.copy(pendingAutoMarkInviteId = null)
             current.copy(
                 preparedDraw = draw.copy(
                     invites = draw.invites.map { invite ->
-                        if (invite.phoneE164 == pendingPhone) invite.copy(isSent = true) else invite
+                        if (invite.id == pendingId) invite.copy(isSent = true) else invite
                     }
                 ),
-                pendingAutoMarkPhone = null
+                pendingAutoMarkInviteId = null
             )
         }
     }
 
-    fun toggleInviteSent(phoneE164: String) {
+    fun toggleInviteSent(inviteId: String) {
         _uiState.update { current ->
             val draw = current.preparedDraw ?: return@update current
             current.copy(
                 preparedDraw = draw.copy(
                     invites = draw.invites.map { invite ->
-                        if (invite.phoneE164 == phoneE164) invite.copy(isSent = !invite.isSent) else invite
+                        if (invite.id == inviteId) invite.copy(isSent = !invite.isSent) else invite
                     }
                 )
             )
@@ -304,9 +305,8 @@ class DrawViewModel(
     fun startNewDraw() {
         _uiState.update { current ->
             current.copy(
-                drawSummary = null,
                 preparedDraw = null,
-                pendingAutoMarkPhone = null,
+                pendingAutoMarkInviteId = null,
                 selectedParticipants = emptyList(),
                 searchQuery = "",
                 errorMessage = null

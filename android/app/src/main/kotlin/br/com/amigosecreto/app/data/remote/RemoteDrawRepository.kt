@@ -1,7 +1,5 @@
 package br.com.amigosecreto.app.data.remote
 
-import br.com.amigosecreto.app.domain.model.DrawSummary
-import br.com.amigosecreto.app.domain.model.FailedDelivery
 import br.com.amigosecreto.app.domain.model.Participant
 import br.com.amigosecreto.app.domain.model.PreparedDraw
 import br.com.amigosecreto.app.domain.model.PreparedInvite
@@ -29,7 +27,10 @@ class RemoteDrawRepository(
             nomeEvento = eventName.trim(),
             valorSugerido = suggestedBudget?.trim()?.takeIf { it.isNotBlank() },
             participantes = participants.map {
-                ParticipanteRequestDto(nome = it.name.trim(), telefone = it.phone.trim())
+                ParticipanteRequestDto(
+                    nome = it.name.trim(),
+                    telefone = it.phone?.trim()?.takeIf { tel -> tel.isNotBlank() }
+                )
             }
         )
 
@@ -41,13 +42,14 @@ class RemoteDrawRepository(
                 Result.success(
                     PreparedDraw(
                         eventName = body.nomeEvento,
-                        invites = body.convites.map {
+                        invites = body.convites.mapIndexed { index, item ->
                             PreparedInvite(
-                                participantName = it.nomeParticipante,
-                                phoneE164 = it.telefoneE164,
-                                maskedPhone = it.telefoneMascarado,
-                                revealLink = it.linkRevelacao,
-                                whatsAppMessage = it.mensagemWhatsApp
+                                id = item.telefoneE164 ?: "manual-$index-${item.nomeParticipante}",
+                                participantName = item.nomeParticipante,
+                                phoneE164 = item.telefoneE164,
+                                maskedPhone = item.telefoneMascarado,
+                                revealLink = item.linkRevelacao,
+                                whatsAppMessage = item.mensagemWhatsApp
                             )
                         }
                     )
@@ -60,73 +62,13 @@ class RemoteDrawRepository(
         } catch (_: IOException) {
             Result.failure(
                 IllegalStateException(
-                    "Não foi possível conectar ao servidor ($cleanBase). Verifique a internet e tente novamente."
+                    "Não foi possível conectar ao servidor. Verifique sua internet e tente novamente."
                 )
             )
         } catch (ex: Exception) {
             Result.failure(
                 IllegalStateException(ex.message ?: "Erro inesperado ao preparar o sorteio.")
             )
-        }
-    }
-
-    override suspend fun dispatchDraw(
-        apiBaseUrl: String,
-        eventName: String,
-        suggestedBudget: String?,
-        participants: List<Participant>
-    ): Result<DrawSummary> = withContext(Dispatchers.IO) {
-        val cleanBase = apiBaseUrl.trim().trimEnd('/')
-        val endpoint = "$cleanBase/api/v1/sorteios"
-
-        val request = SorteioRequestDto(
-            nomeEvento = eventName.trim(),
-            valorSugerido = suggestedBudget?.trim()?.takeIf { it.isNotBlank() },
-            participantes = participants.map {
-                ParticipanteRequestDto(nome = it.name.trim(), telefone = it.phone.trim())
-            }
-        )
-
-        try {
-            val response = api.dispatchDraw(endpoint, request)
-            val body = response.body()
-
-            if ((response.isSuccessful || response.code() == 207) && body != null) {
-                Result.success(body.toDomain())
-            } else {
-                val message = parseErrorMessage(response.errorBody()?.string())
-                    ?: "Não foi possível realizar o sorteio (HTTP ${response.code()})."
-                Result.failure(IllegalStateException(message))
-            }
-        } catch (_: IOException) {
-            Result.failure(
-                IllegalStateException(
-                    "Não foi possível conectar ao servidor ($cleanBase). Verifique a URL da API e a rede."
-                )
-            )
-        } catch (ex: Exception) {
-            Result.failure(
-                IllegalStateException(ex.message ?: "Erro inesperado ao realizar o sorteio.")
-            )
-        }
-    }
-
-    override suspend fun fetchWhatsAppProfileName(
-        apiBaseUrl: String,
-        phone: String
-    ): String? = withContext(Dispatchers.IO) {
-        val cleanBase = apiBaseUrl.trim().trimEnd('/')
-        val endpoint = "$cleanBase/api/v1/contatos/perfil"
-
-        try {
-            val response = api.fetchProfile(endpoint, ContatoPerfilRequestDto(telefone = phone.trim()))
-            if (response.isSuccessful) {
-                response.body()?.nomeWhatsApp?.trim()?.takeIf { it.isNotBlank() }
-            } else {
-                null
-            }
-        } catch (_: Exception) {
-            null
         }
     }
 
@@ -139,18 +81,4 @@ class RemoteDrawRepository(
             null
         }
     }
-
-    private fun SorteioResponseDto.toDomain(): DrawSummary = DrawSummary(
-        totalParticipants = totalParticipantes,
-        sentSuccessfully = enviadosComSucesso,
-        totalFailures = totalFalhas,
-        failures = falhas.map {
-            FailedDelivery(
-                participantName = it.nomeParticipante,
-                maskedPhone = it.telefoneMascarado,
-                reason = it.motivo,
-                fallbackLink = it.linkFallback
-            )
-        }
-    )
 }

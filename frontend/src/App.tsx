@@ -47,6 +47,7 @@ export function App() {
         {state.status === 'loading' && (
           <GiftBoxCard
             loading={true}
+            slowServer={state.slowServer}
             wasHidden={state.wasHidden}
             stockingTheme={stockingTheme}
             onReveal={reveal}

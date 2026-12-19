@@ -52,8 +52,11 @@ fun ManualParticipantDialog(
                 OutlinedTextField(
                     value = phone,
                     onValueChange = { phone = it },
-                    label = { Text("WhatsApp (com DDD)") },
+                    label = { Text(if (missingDddHint) "WhatsApp (com DDD)" else "WhatsApp com DDD (opcional)") },
                     placeholder = { Text("(11) 99999-8888") },
+                    supportingText = if (!missingDddHint) {
+                        { Text("Deixe em branco se não tiver o número — você escolhe a quem enviar no WhatsApp.") }
+                    } else null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier.fillMaxWidth()
@@ -82,18 +85,19 @@ fun ManualParticipantDialog(
 @Composable
 fun EditParticipantNameDialog(
     currentName: String,
-    phone: String,
+    phone: String?,
     onDismiss: () -> Unit,
     onConfirm: (newName: String) -> Boolean
 ) {
     var name by remember(currentName) { mutableStateOf(currentName) }
+    val contatoInfo = if (!phone.isNullOrBlank()) " ($phone)" else ""
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Editar nome no sorteio") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Como o nome desta pessoa ($phone) deve aparecer para quem a tirar:")
+                Text("Como o nome desta pessoa$contatoInfo deve aparecer para quem a tirar:")
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },

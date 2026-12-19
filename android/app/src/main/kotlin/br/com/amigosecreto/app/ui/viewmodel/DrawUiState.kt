@@ -2,7 +2,6 @@ package br.com.amigosecreto.app.ui.viewmodel
 
 import br.com.amigosecreto.app.BuildConfig
 import br.com.amigosecreto.app.domain.model.ContactItem
-import br.com.amigosecreto.app.domain.model.DrawSummary
 import br.com.amigosecreto.app.domain.model.Participant
 import br.com.amigosecreto.app.domain.model.PreparedDraw
 
@@ -17,9 +16,8 @@ data class DrawUiState(
     val selectedParticipants: List<Participant> = emptyList(),
     val isDispatching: Boolean = false,
     val errorMessage: String? = null,
-    val drawSummary: DrawSummary? = null,
     val preparedDraw: PreparedDraw? = null,
-    val pendingAutoMarkPhone: String? = null
+    val pendingAutoMarkInviteId: String? = null
 ) {
     val filteredContacts: List<ContactItem>
         get() {

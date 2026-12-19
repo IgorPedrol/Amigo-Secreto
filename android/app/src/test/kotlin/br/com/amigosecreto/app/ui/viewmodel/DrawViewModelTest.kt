@@ -1,7 +1,6 @@
 package br.com.amigosecreto.app.ui.viewmodel
 
 import br.com.amigosecreto.app.domain.model.ContactItem
-import br.com.amigosecreto.app.domain.model.DrawSummary
 import br.com.amigosecreto.app.domain.model.Participant
 import br.com.amigosecreto.app.domain.model.PreparedDraw
 import br.com.amigosecreto.app.domain.model.PreparedInvite
@@ -73,18 +72,30 @@ class DrawViewModelTest {
     }
 
     @Test
+    fun `deve permitir adicionar participante manual sem telefone e impedir nome duplicado sem telefone`() = runTest {
+        val viewModel = criarViewModel()
+
+        assertTrue(viewModel.addManualParticipant("Amigo do Bruno", ""))
+        assertEquals(1, viewModel.uiState.value.selectedParticipants.size)
+        assertEquals(null, viewModel.uiState.value.selectedParticipants.first().phone)
+
+        assertFalse(viewModel.addManualParticipant("amigo do bruno", ""))
+        assertEquals(1, viewModel.uiState.value.selectedParticipants.size)
+    }
+
+    @Test
     fun `deve preparar fila relampago e avancar automaticamente ao voltar do WhatsApp`() = runTest {
         val convites = listOf(
-            PreparedInvite("Ana", "5511999990001", "****0001", "https://app/r/30abc", "Oi Ana"),
-            PreparedInvite("Bruno", "5511999990002", "****0002", "https://app/r/31def", "Oi Bruno"),
-            PreparedInvite("Carla", "5511999990003", "****0003", "https://app/r/32ghi", "Oi Carla")
+            PreparedInvite("5511999990001", "Ana", "5511999990001", "****0001", "https://app/r/30abc", "Oi Ana"),
+            PreparedInvite("manual-1-Bruno", "Bruno", null, null, "https://app/r/31def", "Oi Bruno"),
+            PreparedInvite("5511999990003", "Carla", "5511999990003", "****0003", "https://app/r/32ghi", "Oi Carla")
         )
         val viewModel = criarViewModel(
             prepareResult = Result.success(PreparedDraw("Natal da Família", convites))
         )
 
         viewModel.addManualParticipant("Ana", "11999990001")
-        viewModel.addManualParticipant("Bruno", "11999990002")
+        viewModel.addManualParticipant("Bruno", "")
         viewModel.addManualParticipant("Carla", "11999990003")
 
         viewModel.dispatchDraw()
@@ -95,7 +106,6 @@ class DrawViewModelTest {
         assertEquals("Ana", afterPrepare.preparedDraw?.nextUnsent?.participantName)
         assertEquals(0, afterPrepare.preparedDraw?.sentCount)
 
-        // Simula abrir WhatsApp para Ana e voltar ao app
         viewModel.onOpenWhatsAppForInvite("5511999990001")
         viewModel.onResumeFromWhatsApp()
 
@@ -106,18 +116,12 @@ class DrawViewModelTest {
     }
 
     @Test
-    fun `deve atualizar nome automaticamente pelo perfil do WhatsApp e permitir edicao manual`() = runTest {
+    fun `deve permitir editar o nome de um participante selecionado`() = runTest {
         val contato = ContactItem("1", "Amor ❤️", "(11) 99999-0001", "11999990001")
-        val viewModel = criarViewModel(
-            contacts = listOf(contato),
-            whatsAppNames = mapOf("(11) 99999-0001" to "Maria Silva")
-        )
+        val viewModel = criarViewModel(contacts = listOf(contato))
 
         viewModel.toggleContact(contato)
-        advanceUntilIdle()
-
         val participante = viewModel.uiState.value.selectedParticipants.single()
-        assertEquals("Maria Silva", participante.name)
 
         assertTrue(viewModel.renameParticipant(participante, "Maria"))
         assertEquals("Maria", viewModel.uiState.value.selectedParticipants.single().name)
@@ -139,9 +143,7 @@ class DrawViewModelTest {
 
     private fun criarViewModel(
         contacts: List<ContactItem> = emptyList(),
-        drawResult: Result<DrawSummary> = Result.success(DrawSummary(0, 0, 0, emptyList())),
-        prepareResult: Result<PreparedDraw> = Result.success(PreparedDraw("Natal", emptyList())),
-        whatsAppNames: Map<String, String> = emptyMap()
+        prepareResult: Result<PreparedDraw> = Result.success(PreparedDraw("Natal", emptyList()))
     ): DrawViewModel {
         val fakeContacts = object : ContactsRepository {
             override suspend fun loadPhoneContacts(): List<ContactItem> = contacts
@@ -153,16 +155,6 @@ class DrawViewModelTest {
                 suggestedBudget: String?,
                 participants: List<Participant>
             ): Result<PreparedDraw> = prepareResult
-
-            override suspend fun dispatchDraw(
-                apiBaseUrl: String,
-                eventName: String,
-                suggestedBudget: String?,
-                participants: List<Participant>
-            ): Result<DrawSummary> = drawResult
-
-            override suspend fun fetchWhatsAppProfileName(apiBaseUrl: String, phone: String): String? =
-                whatsAppNames[phone]
         }
         return DrawViewModel(fakeContacts, fakeDraw)
     }

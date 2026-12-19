@@ -30,8 +30,8 @@ data class SorteioPreparadoResponse(
 
 data class ConvitePreparadoResponse(
     val nomeParticipante: String,
-    val telefoneE164: String,
-    val telefoneMascarado: String,
+    val telefoneE164: String?,
+    val telefoneMascarado: String?,
     val linkRevelacao: String,
     val mensagemWhatsApp: String
 )

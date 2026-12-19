@@ -8,7 +8,7 @@ data class ParSorteado(
     val sorteado: Participante
 ) {
     init {
-        require(doador.telefoneE164 != sorteado.telefoneE164) {
+        require(doador != sorteado) {
             "Um participante não pode tirar a si mesmo."
         }
     }

@@ -50,9 +50,16 @@ class SorteioService(
             throw ValidacaoException("O limite máximo por sorteio é de $max participantes.")
         }
 
-        val telefonesUnicos = participantes.map { it.telefoneE164 }.toSet()
-        if (telefonesUnicos.size != participantes.size) {
+        val telefonesInformados = participantes.mapNotNull { it.telefoneE164 }
+        if (telefonesInformados.toSet().size != telefonesInformados.size) {
             throw ValidacaoException("Existem números de telefone duplicados na lista de participantes.")
+        }
+
+        val nomesSemTelefone = participantes
+            .filter { it.telefoneE164 == null }
+            .map { it.nome.trim().lowercase() }
+        if (nomesSemTelefone.toSet().size != nomesSemTelefone.size) {
+            throw ValidacaoException("Existem participantes sem telefone com o mesmo nome. Diferencie os nomes (ex: João S.).")
         }
     }
 }

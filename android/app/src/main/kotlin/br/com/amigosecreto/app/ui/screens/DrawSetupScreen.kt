@@ -38,6 +38,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -72,11 +73,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import br.com.amigosecreto.app.domain.model.ContactItem
 import br.com.amigosecreto.app.domain.model.Participant
+import br.com.amigosecreto.app.domain.util.PhoneKeyUtils
 import br.com.amigosecreto.app.ui.components.EditParticipantNameDialog
 import br.com.amigosecreto.app.ui.components.ManualParticipantDialog
 import br.com.amigosecreto.app.ui.viewmodel.DrawUiState
-
-private val NON_DIGITS = Regex("\\D")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,14 +126,21 @@ fun DrawSetupScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = "Amigo Secreto",
-                        fontWeight = FontWeight.Bold
-                    )
+                    Column {
+                        Text(
+                            text = "Amigo Secreto",
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Sorteio privado e sem cadastro",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
+                    titleContentColor = MaterialTheme.colorScheme.secondary
                 )
             )
         },
@@ -188,7 +195,10 @@ fun DrawSetupScreen(
         ) {
             val fieldColors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.secondary,
-                focusedLabelColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                focusedLabelColor = MaterialTheme.colorScheme.secondary,
+                focusedContainerColor = MaterialTheme.colorScheme.background,
+                unfocusedContainerColor = MaterialTheme.colorScheme.background,
                 cursorColor = MaterialTheme.colorScheme.secondary
             )
 
@@ -345,7 +355,7 @@ fun DrawSetupScreen(
             } else {
                 val selectedKeys = remember(uiState.selectedParticipants) {
                     uiState.selectedParticipants
-                        .map { it.phone.replace(NON_DIGITS, "").takeLast(10) }
+                        .mapNotNull { PhoneKeyUtils.comparisonKey(it.phone) }
                         .toSet()
                 }
 
@@ -355,7 +365,8 @@ fun DrawSetupScreen(
                 ) {
                     items(uiState.filteredContacts, key = { it.id }) { contact ->
                         val hasDdd = contact.normalizedDigits.length >= 10
-                        val isSelected = hasDdd && selectedKeys.contains(contact.normalizedDigits.takeLast(10))
+                        val contactKey = PhoneKeyUtils.comparisonKey(contact.normalizedDigits)
+                        val isSelected = hasDdd && contactKey != null && selectedKeys.contains(contactKey)
                         ContactRow(
                             contact = contact,
                             selected = isSelected,
@@ -429,7 +440,7 @@ private fun ContactRow(
                 .size(40.dp)
                 .clip(CircleShape)
                 .background(
-                    if (selected) MaterialTheme.colorScheme.primary
+                    if (selected) MaterialTheme.colorScheme.secondary
                     else MaterialTheme.colorScheme.surfaceVariant
                 ),
             contentAlignment = Alignment.Center
@@ -437,8 +448,8 @@ private fun ContactRow(
             Text(
                 text = contact.name.firstOrNull()?.uppercase() ?: "?",
                 fontWeight = FontWeight.Bold,
-                color = if (selected) MaterialTheme.colorScheme.onPrimary
-                else MaterialTheme.colorScheme.onSurface
+                color = if (selected) MaterialTheme.colorScheme.onSecondary
+                else MaterialTheme.colorScheme.secondary
             )
         }
         Spacer(Modifier.width(12.dp))
@@ -457,7 +468,11 @@ private fun ContactRow(
         }
         Checkbox(
             checked = selected,
-            onCheckedChange = { onClick() }
+            onCheckedChange = { onClick() },
+            colors = CheckboxDefaults.colors(
+                checkedColor = MaterialTheme.colorScheme.tertiary,
+                checkmarkColor = MaterialTheme.colorScheme.onTertiary
+            )
         )
     }
 }

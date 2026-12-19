@@ -3,6 +3,7 @@ package br.com.amigosecreto.app.ui.screens
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,10 +42,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +79,11 @@ fun DrawDeliveryQueueScreen(
     onStartNewDraw: () -> Unit
 ) {
     val context = LocalContext.current
+    var showLeaveDialog by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = !preparedDraw.allSent) {
+        showLeaveDialog = true
+    }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         onResumeFromWhatsApp()
@@ -101,7 +112,7 @@ fun DrawDeliveryQueueScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
+                    titleContentColor = MaterialTheme.colorScheme.secondary
                 )
             )
         },
@@ -155,7 +166,7 @@ fun DrawDeliveryQueueScreen(
 
             LinearProgressIndicator(
                 progress = { animatedProgress },
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.tertiary,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -176,7 +187,7 @@ fun DrawDeliveryQueueScreen(
                         invite = nextInvite,
                         stepLabel = "Próximo envio ($stepNumber de ${preparedDraw.totalCount})",
                         onSendClick = {
-                            onOpenWhatsApp(nextInvite.phoneE164)
+                            onOpenWhatsApp(nextInvite.id)
                             openWhatsAppChat(context, nextInvite)
                         }
                     )
@@ -199,19 +210,45 @@ fun DrawDeliveryQueueScreen(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
-                itemsIndexed(preparedDraw.invites, key = { _, item -> item.phoneE164 }) { _, invite ->
+                itemsIndexed(preparedDraw.invites, key = { _, item -> item.id }) { _, invite ->
                     InviteQueueRow(
                         invite = invite,
                         onResend = {
-                            onOpenWhatsApp(invite.phoneE164)
+                            onOpenWhatsApp(invite.id)
                             openWhatsAppChat(context, invite)
                         },
-                        onToggleSent = { onToggleSent(invite.phoneE164) }
+                        onToggleSent = { onToggleSent(invite.id) }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                 }
             }
         }
+    }
+
+    if (showLeaveDialog) {
+        val restantes = preparedDraw.totalCount - preparedDraw.sentCount
+        AlertDialog(
+            onDismissRequest = { showLeaveDialog = false },
+            title = { Text("Sair da fila de envio?") },
+            text = {
+                Text("Ainda faltam $restantes convite(s) para enviar. Como nenhum dado fica salvo, sair agora encerrará este sorteio.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLeaveDialog = false
+                        onStartNewDraw()
+                    }
+                ) {
+                    Text("Sair mesmo assim")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLeaveDialog = false }) {
+                    Text("Continuar enviando")
+                }
+            }
+        )
     }
 }
 
@@ -249,15 +286,20 @@ private fun NextInviteFocusCard(
             )
 
             Text(
-                text = invite.maskedPhone,
+                text = invite.maskedPhone ?: "Sem número cadastrado",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(Modifier.height(14.dp))
 
+            val helperText = if (invite.phoneE164 != null) {
+                "Ao tocar abaixo, o WhatsApp abre pronto com o link secreto. Envie e volte para avançar automaticamente."
+            } else {
+                "Sem número salvo: escolha no WhatsApp o contato ou amigo em comum para repassar o link de ${invite.participantName}."
+            }
             Text(
-                text = "Ao tocar abaixo, o WhatsApp abre pronto com o link secreto. Envie e volte para avançar automaticamente.",
+                text = helperText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -274,8 +316,13 @@ private fun NextInviteFocusCard(
             ) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                 Spacer(Modifier.width(10.dp))
+                val ctaLabel = if (invite.phoneE164 != null) {
+                    "Enviar para ${invite.participantName}"
+                } else {
+                    "Compartilhar link de ${invite.participantName}"
+                }
                 Text(
-                    text = "Enviar para ${invite.participantName}",
+                    text = ctaLabel,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -340,7 +387,7 @@ private fun InviteQueueRow(
             Icon(
                 imageVector = if (invite.isSent) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                 contentDescription = if (invite.isSent) "Enviado" else "Pendente",
-                tint = if (invite.isSent) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                tint = if (invite.isSent) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Spacer(Modifier.width(4.dp))
@@ -351,10 +398,11 @@ private fun InviteQueueRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            val phoneLabel = invite.maskedPhone ?: "Sem número"
             Text(
-                text = if (invite.isSent) "${invite.maskedPhone} • Enviado" else "${invite.maskedPhone} • Pendente",
+                text = if (invite.isSent) "$phoneLabel • Enviado" else "$phoneLabel • Pendente",
                 style = MaterialTheme.typography.bodySmall,
-                color = if (invite.isSent) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (invite.isSent) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Icon(
@@ -368,18 +416,35 @@ private fun InviteQueueRow(
 
 private fun openWhatsAppChat(context: Context, invite: PreparedInvite) {
     val encodedMessage = Uri.encode(invite.whatsAppMessage)
-    val whatsAppUri = Uri.parse("https://api.whatsapp.com/send?phone=${invite.phoneE164}&text=$encodedMessage")
-    val viewIntent = Intent(Intent.ACTION_VIEW, whatsAppUri)
 
-    try {
-        context.startActivity(viewIntent)
-    } catch (_: Exception) {
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+    if (!invite.phoneE164.isNullOrBlank()) {
+        val whatsAppUri = Uri.parse("https://api.whatsapp.com/send?phone=${invite.phoneE164}&text=$encodedMessage")
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, whatsAppUri))
+            return
+        } catch (_: Exception) {
+            // Fallback abaixo
+        }
+    } else {
+        // Sem número cadastrado: abre o seletor de contatos do WhatsApp diretamente com a mensagem pronta
+        val whatsAppShare = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
+            setPackage("com.whatsapp")
             putExtra(Intent.EXTRA_TEXT, invite.whatsAppMessage)
         }
-        context.startActivity(
-            Intent.createChooser(shareIntent, "Enviar convite para ${invite.participantName}")
-        )
+        try {
+            context.startActivity(whatsAppShare)
+            return
+        } catch (_: Exception) {
+            // Fallback para Share Sheet genérico se o WhatsApp padrão não estiver instalado
+        }
     }
+
+    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, invite.whatsAppMessage)
+    }
+    context.startActivity(
+        Intent.createChooser(shareIntent, "Enviar convite de ${invite.participantName}")
+    )
 }

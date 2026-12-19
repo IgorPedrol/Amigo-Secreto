@@ -15,48 +15,7 @@ data class ParticipanteRequestDto(
     @SerializedName("nome")
     val nome: String,
     @SerializedName("telefone")
-    val telefone: String
-)
-
-data class SorteioResponseDto(
-    @SerializedName("totalParticipantes")
-    val totalParticipantes: Int,
-    @SerializedName("enviadosComSucesso")
-    val enviadosComSucesso: Int,
-    @SerializedName("totalFalhas")
-    val totalFalhas: Int,
-    @SerializedName("falhas")
-    val falhas: List<FalhaEnvioResponseDto>
-)
-
-data class FalhaEnvioResponseDto(
-    @SerializedName("nomeParticipante")
-    val nomeParticipante: String,
-    @SerializedName("telefoneMascarado")
-    val telefoneMascarado: String,
-    @SerializedName("motivo")
-    val motivo: String,
-    @SerializedName("linkFallback")
-    val linkFallback: String
-)
-
-data class ProblemDetailDto(
-    @SerializedName("title")
-    val title: String? = null,
-    @SerializedName("detail")
-    val detail: String? = null,
-    @SerializedName("erros")
-    val erros: List<String>? = null
-)
-
-data class ContatoPerfilRequestDto(
-    @SerializedName("telefone")
-    val telefone: String
-)
-
-data class ContatoPerfilResponseDto(
-    @SerializedName("nomeWhatsApp")
-    val nomeWhatsApp: String? = null
+    val telefone: String? = null
 )
 
 data class SorteioPreparadoResponseDto(
@@ -72,11 +31,20 @@ data class ConvitePreparadoResponseDto(
     @SerializedName("nomeParticipante")
     val nomeParticipante: String,
     @SerializedName("telefoneE164")
-    val telefoneE164: String,
+    val telefoneE164: String? = null,
     @SerializedName("telefoneMascarado")
-    val telefoneMascarado: String,
+    val telefoneMascarado: String? = null,
     @SerializedName("linkRevelacao")
     val linkRevelacao: String,
     @SerializedName("mensagemWhatsApp")
     val mensagemWhatsApp: String
+)
+
+data class ProblemDetailDto(
+    @SerializedName("title")
+    val title: String? = null,
+    @SerializedName("detail")
+    val detail: String? = null,
+    @SerializedName("erros")
+    val erros: List<String>? = null
 )
